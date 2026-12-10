@@ -128,6 +128,7 @@ function start(T) {
   const silver=0xadb5b8, dark=0x333c41, armor=0x697477, ivory=0xb4bfc0, bronze=0xa6845f;
   const rubber=0x22292b, tread=0x394345, grip=0xb88a51;
   const steel=0x788e9a, housing=0x384b56, wornEdge=0xa49b83;
+  const jointArmor=0x4c5a63;
   // A repeatable roughness grain keeps painted panels softly reflective at close range.
   const grainSize=48, grainPixels=new Uint8Array(grainSize*grainSize*4);
   let grainSeed=712605;
@@ -191,11 +192,10 @@ function start(T) {
       rod(parent,1,seat.toArray(),tip.toArray(),radius*.082,housing,radius*.082,6);
     }
   }
-  // The yoke follows the inner segment and the central knuckle follows the moving segment.
-  function wingHinge(inboard,outboard,side,axis,radius,[start,end]){
-    const normal=v(axis), halfLength=(end-start)/2;
-    const center=v(outboard.userData.anchor).addScaledVector(normal,(start+end)/2);
-    const at=distance=>center.clone().addScaledVector(normal,distance).toArray();
+  function wingtipHinge(inboard,outboard,side){
+    const radius=.109, start=-.032, end=.259, halfLength=(end-start)/2;
+    const center=v(outboard.userData.anchor).add(new T.Vector3(0,0,(start+end)/2));
+    const at=distance=>[center.x,center.y,center.z+distance];
     const span=distance=>center.clone().add(new T.Vector3(side*distance,0,0)).toArray();
     rod(inboard,1,span(-radius*1.7),span(-radius*.47),radius*.61,housing,radius*.78,10);
     rod(outboard,1,span(radius*.30),span(radius*1.68),radius*.75,housing,radius*.60,10);
@@ -203,7 +203,7 @@ function start(T) {
     for(const sign of [-1,1]){
       const inner=at(sign*halfLength*.52),outer=at(sign*halfLength);
       rod(inboard,1,inner,outer,radius*.94,housing,radius,16);
-      bearingFace(inboard,outer,axis.map(value=>sign*value),radius*.93);
+      bearingFace(inboard,outer,[0,0,sign],radius*.93);
     }
   }
   function flatSurface(positions,indices){
@@ -246,6 +246,21 @@ function start(T) {
     const end=(sections.length-1)*n;
     for(let j=1;j<n-1;j++)faces.push(0,j+1,j,end,end+j,end+j+1);
     return flatSurface(positions,faces);
+  }
+
+  // A concentric cover closes the seam independently of the wing's three rotation axes.
+  function wingFairing(inboard,outboard,side,radius){
+    const center=outboard.userData.anchor;
+    part(outboard,1,new T.SphereGeometry(radius*.88,20,12),center,steel).name='WingJointCore';
+    part(inboard,2,new T.SphereGeometry(radius,24,16),center,jointArmor).name='WingJointCover';
+    const section=[[-.70,-1],[.70,-1],[1,-.58],[1,.58],[.70,1],[-.70,1],[-1,.58],[-1,-.58]];
+    for(const [segment,direction] of [[inboard,-side],[outboard,side]]){
+      const sections=[[.64,.72,.73],[1.03,.80,1.02],[1.59,.59,1.18]].map(([run,height,chord])=>{
+        const ring=section.map(([y,z])=>[direction*run*radius,y*height*radius,z*chord*radius]);
+        return direction>0?ring:ring.reverse();
+      });
+      part(segment,2,loft(sections),center,jointArmor).name='WingFairing';
+    }
   }
 
   // The planar vanes taper asymmetrically around a narrow central quill.
@@ -348,8 +363,8 @@ function start(T) {
     rod(steps,2,[s*.28,5.76,.47],[s*.28,5.76,.99],.023,armor);
   }
   rod(waist,0,[-.78,7,-.88],[.78,7,-.88],.034,armor);
-  shell(waist,2,[[0,6.91,-.03,1.44,1.62],[0,6.99,-.02,1.57,1.72],
-    [0,7.14,-.06,1.36,1.53],[0,7.19,-.11,1.10,1.32]],ivory).name='CabinRoof';
+  shell(waist,2,[[0,6.91,-.03,1.44,1.62],[0,6.97,-.02,1.57,1.72],
+    [0,7.065,-.06,1.36,1.53],[0,7.105,-.11,1.10,1.32]],ivory).name='CabinRoof';
   box(waist,2,[0,5.905,.73],[.71,.082,.15],armor).name='DoorSill';
   rod(waist,2,[-.33,5.94,.805],[.33,5.94,.805],.018,rubber);
   for(const [x,w] of [[-.24,.045],[-.17,.06],[.10,.035],[.201,.051]]){
@@ -398,11 +413,14 @@ function start(T) {
   box(hatch,3,[0,6.55,.62],[.56,.44,.04],dark);
   shell(keel,2,[[0,3.30,.22,.08,.10],[0,4.14,.16,.50,.52]],armor);
   const neck=joint(waist,'NeckPan',[0,7.02,.10]),head=joint(neck,'HeadTilt',[0,7.45,.22]);
-  rod(neck,0,[0,7,.1],[0,7.45,.22],.085,dark);
-  rod(waist,1,[0,7.165,.10],[0,7.207,.10],.157,housing,.137,20);
-  rod(neck,1,[0,7.205,.10],[0,7.256,.113],.119,steel,.112,20);
-  for(const y of [7.265,7.301,7.335]){
-    const z=.113+(y-7.256)*.32;
+  // Raise the tilt axis inside the collar while retaining the beak's profile.
+  const headClearance=.103;
+  head.position.y+=headClearance;
+  rod(neck,0,[0,7,.1],[0,7.45+headClearance,.22],.085,dark);
+  rod(waist,1,[0,7.075,.10],[0,7.133,.10],.157,housing,.137,20);
+  rod(neck,1,[0,7.130,.10],[0,7.266,.118],.118,housing,.104,20);
+  for(const y of [7.285,7.323,7.361,7.399,7.437]){
+    const z=.118+(y-7.266)*.32;
     rod(neck,1,[0,y-.019,z-.006],[0,y+.018,z+.006],.105,rubber,.083,16);
   }
   shell(head,2,[[0,7.22,.43,.22,.43],[0,7.50,.34,.65,.81],[0,7.75,.04,.38,.30]],ivory);
@@ -440,11 +458,10 @@ function start(T) {
     const hinge=outerStart.map((v,i)=>T.MathUtils.lerp(v,outerEnd[i],2/3));
     const tip=joint(elbow,'WingtipFold'+s,[s*hinge[0],hinge[1],hinge[2]]);
     wings.push({s,collar,shoulder,twist,elbow,tip});
-    part(shoulder,1,new T.SphereGeometry(.198,20,12),shoulder.userData.anchor,0x67808b).name='ShoulderHub';
-    wingHinge(collar,twist,s,[1,0,0],.215,[-.23,.23]);
-    wingHinge(twist,elbow,s,[0,1,0],.171,[-.218,.218]);
+    wingFairing(collar,twist,s,.225);
+    wingFairing(twist,elbow,s,.192);
     // Seat the tip hinge toward the leading edge, ahead of the overlapping coverts.
-    wingHinge(elbow,tip,s,[0,0,1],.109,[-.032,.259]);
+    wingtipHinge(elbow,tip,s);
     for(const [p,a,b,count,startGap,endGap] of [[twist,[1.05,6.80,0],outerStart,6,.23,.15],
       [elbow,outerStart,hinge,4,.16,.135],[tip,hinge,outerEnd,2,.135,0]]){
       const point=(f,z)=>[s*T.MathUtils.lerp(a[0],b[0],f),T.MathUtils.lerp(a[1],b[1],f),T.MathUtils.lerp(a[2],b[2],f)+z];
@@ -508,19 +525,30 @@ function start(T) {
     const foot=joint(ankle,'FootGimbal'+s,[s*.50,.29,.075]);
     const toeHinge=joint(foot,'ToeHinge'+s,[s*.50,.12,.19]);
     legs.push({s,hip,knee,ankle,foot,toeHinge});
+    const thigh=hip.userData.anchor, hingeCenter=knee.userData.anchor, shinEnd=ankle.userData.anchor;
+    const centerX=hingeCenter[0]-s*.026;
     bearingFace(hip,[s*.746,4.30,0],[s,0,0],.145);
-    bearingFace(knee,[s*.724,2.65,.52],[s,0,0],.155);
-    for(const [p,end] of [[hip,knee],[knee,ankle]]){
-      const a=p.userData.anchor,b=end.userData.anchor;
-      rod(p,0,a,b,.10,silver,.073);
-      rod(p,1,[a[0]+s*.13,a[1]-.12,a[2]], [b[0]+s*.08,b[1]+.15,b[2]],.052,bronze);
-      rod(p,0,[a[0]-.16,a[1],a[2]],[a[0]+.16,a[1],a[2]],.16,dark);
-      const ring=(f,w,d)=>[...v(a).lerp(v(b),f).toArray(),w,d];
-      shell(p,2,[ring(.93,.19,.24),ring(.35,.41,.48),ring(.10,.34,.42)],armor);
+    rod(hip,0,[thigh[0]-.16,thigh[1],thigh[2]],[thigh[0]+.16,thigh[1],thigh[2]],.16,dark);
+    // The thigh has two cheeks outside the shin's sweep, leaving the middle open in a deep fold.
+    for(const edge of [-1,1]){
+      const x=centerX+edge*.29;
+      const section=(f,width,depth,forward=0)=>[x,T.MathUtils.lerp(thigh[1],hingeCenter[1],f),
+        T.MathUtils.lerp(thigh[2],hingeCenter[2],f)+forward,width,depth];
+      shell(hip,2,[section(.91,.071,.25),section(.69,.102,.39),
+        section(.27,.104,.44),section(.14,.076,.31)],armor).name='ThighCheek';
+      shell(hip,2,[section(.70,.081,.26,.123),section(.51,.108,.28,.119),
+        section(.32,.091,.25,.105)],ivory).name='ThighCheekTrim';
+      rod(hip,0,[x,2.71,.51],[x,4.03,.05],.052,dark,.055);
+      rod(hip,0,[x,4.03,.05],[thigh[0]+edge*.145,4.25,.01],.052,housing,.063);
+      rod(hip,2,[centerX+edge*.231,2.65,.52],[centerX+edge*.306,2.65,.52],.103,jointArmor,.087,18);
     }
+    rod(knee,1,[centerX-.232,2.65,.52],[centerX+.232,2.65,.52],.105,steel,.105,24);
+    const shinRing=(f,w,d)=>[...v(hingeCenter).lerp(v(shinEnd),f).toArray(),w,d];
+    shell(knee,2,[shinRing(.93,.19,.24),shinRing(.35,.374,.48),shinRing(.10,.31,.42)],armor);
+    rod(knee,0,hingeCenter,shinEnd,.10,silver,.073);
+    rod(knee,1,[hingeCenter[0]+s*.13,2.53,.52],[shinEnd[0]+s*.08,.70,0],.052,bronze);
     for(let i=0;i<3;i++){
       const f=i/3;
-      shell(hip,2,[[s*.56,3.12+.26*i,.46-.09*i,.37,.33],[s*.56,3.29+.26*i,.45-.09*i,.42,.41]],i%2?ivory:armor);
       rod(knee,1,[s*.65,2.36-.45*f,.47-.1*f],[s*.70,1.12-.24*f,.15],.03,i%2?bronze:dark);
     }
     const pad=box(knee,2,[s*.55,2.60,.71],[.26,.22,.10],rubber);
