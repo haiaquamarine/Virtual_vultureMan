@@ -122,7 +122,7 @@ function start(T) {
   const hatch = joint(waist,'CanopyHatch',[0,6.98,.88]);
   const steps = joint(waist,'BoardingSteps',[0,5.75,.62]);
   const keel = joint(body,'PelvicKeel',[0,4.18,.12]);
-  const tailSweep=joint(body,'TailSweep',[0,4.22,-.32]);
+  const tailSweep=joint(body,'TailSweep',[0,4.22,-.62]);
   const tail=joint(tailSweep,'TailRoot',tailSweep.userData.anchor);
   const layerMeshes=[[],[],[],[]], mats=[new Map(),new Map(),new Map(),new Map()];
   const silver=0xadb5b8, dark=0x333c41, armor=0x697477, ivory=0xb4bfc0, bronze=0xa6845f;
@@ -411,7 +411,7 @@ function start(T) {
     }
   }
   box(hatch,3,[0,6.55,.62],[.56,.44,.04],dark);
-  shell(keel,2,[[0,3.30,.22,.08,.10],[0,4.14,.16,.50,.52]],armor);
+  const keelArmor=shell(keel,2,[[0,3.30,.22,.08,.10],[0,4.14,.13,.26,.36]],armor);
   const neck=joint(waist,'NeckPan',[0,7.02,.10]),head=joint(neck,'HeadTilt',[0,7.45,.22]);
   // Raise the tilt axis inside the collar while retaining the beak's profile.
   const headClearance=.103;
@@ -426,7 +426,9 @@ function start(T) {
   shell(head,2,[[0,7.22,.43,.22,.43],[0,7.50,.34,.65,.81],[0,7.75,.04,.38,.30]],ivory);
   box(head,2,[0,7.47,.715],[.36,.06,.075],0xff5139,1,true);
   // Overlapping articulated panels leave openings around the waist and hip bearings.
-  shell(body,2,[[0,4.04,.10,.55,.42],[0,4.34,.07,1.18,.65],[0,4.53,-.03,.94,.51]],armor);
+  const pelvicArmor=shell(body,2,[[0,4.15,.08,.46,.30],[0,4.34,.035,.76,.43],
+    [0,4.50,-.02,.74,.40]],armor);
+  pelvicArmor.name='PelvicArmor';
   for(let i=0;i<4;i++){
     const y=4.75+.20*i,w=.45+.13*i;
     shell(waist,2,[[0,y,-.04,w*.78,.38],[0,y+.16,.015,w,.49]],i%2?dark:armor);
@@ -437,14 +439,20 @@ function start(T) {
     box(head,2,[s*.12,7.49,.749],[.21,.046,.045],0xff3116,1,true).rotation.z=s*.14;
     rod(waist,1,[s*.41,4.63,-.06],[s*.56,5.64,-.20],.073,dark);
   }
-  rod(body,0,[0,4.26,-.12],[0,4.22,-.34],.14,dark);
-  rod(tail,1,[-.26,4.22,-.32],[.26,4.22,-.32],.12,bronze);
-  for(const s of [-1,1])bearingFace(tail,[s*.255,4.22,-.32],[s,0,0],.113);
-  shell(tail,2,[[0,4.12,-.41,.40,.29],[0,4.23,-.43,.60,.32],
-    [0,4.33,-.40,.38,.22]],armor);
+  const tailZ=tail.userData.anchor[2];
+  const tailStemStart=-.38;
+  rod(body,0,[0,4.26,-.12],[0,4.22,-.408],.108,dark,.087);
+  const tailSleeve=rod(body,2,[0,4.23,-.23],[0,4.22,-.445],.129,jointArmor,.101,16);
+  tailSleeve.name='TailSleeve';
+  const tailStem=rod(body,1,[0,4.22,tailStemStart],[0,4.22,tailZ],.077,steel,.067,16);
+  const tailSocket=part(tailSweep,2,new T.SphereGeometry(.148,20,14),tail.userData.anchor,jointArmor);
+  tailSocket.name='TailSocket';
+  rod(tail,1,[-.22,4.22,tailZ-.09],[.22,4.22,tailZ-.09],.091,bronze);
+  shell(tail,2,[[0,4.13,tailZ-.12,.32,.22],[0,4.23,tailZ-.115,.54,.26],
+    [0,4.32,tailZ-.13,.32,.20]],armor).name='TailRootArmor';
   for(let j=-4;j<=4;j++){
-    const rank=Math.abs(j),a=[j*.103,4.41-rank*.157,-.53+rank*.014];
-    rod(tail,0,[j*.047,4.22,-.38],a,.055,dark,.047);
+    const rank=Math.abs(j),a=[j*.103,4.41-rank*.157,tailZ-.21+rank*.014];
+    rod(tail,0,[j*.047,4.22,tailZ-.08],a,.055,dark,.047);
     rod(tail,1,[a[0],a[1]-.035,a[2]],[a[0],a[1]+.035,a[2]],.085,bronze,.085,12);
     const fan=joint(tail,'TailFeather'+j,a);tailFans.push(fan);
     feather(fan,2.02-.09*rank,.54-.022*rank,Math.sign(j),j+4,true,'tail');
@@ -525,9 +533,11 @@ function start(T) {
     const foot=joint(ankle,'FootGimbal'+s,[s*.50,.29,.075]);
     const toeHinge=joint(foot,'ToeHinge'+s,[s*.50,.12,.19]);
     legs.push({s,hip,knee,ankle,foot,toeHinge});
+    hip.position.x+=s*.072;
     const thigh=hip.userData.anchor, hingeCenter=knee.userData.anchor, shinEnd=ankle.userData.anchor;
     const centerX=hingeCenter[0]-s*.026;
-    bearingFace(hip,[s*.746,4.30,0],[s,0,0],.145);
+    part(hip,1,new T.SphereGeometry(.121,18,12),thigh,steel).name='HipHub';
+    part(hip,2,new T.SphereGeometry(.147,20,14),thigh,jointArmor).name='HipSocket';
     rod(hip,0,[thigh[0]-.16,thigh[1],thigh[2]],[thigh[0]+.16,thigh[1],thigh[2]],.16,dark);
     // The thigh has two cheeks outside the shin's sweep, leaving the middle open in a deep fold.
     for(const edge of [-1,1]){
@@ -535,7 +545,7 @@ function start(T) {
       const section=(f,width,depth,forward=0)=>[x,T.MathUtils.lerp(thigh[1],hingeCenter[1],f),
         T.MathUtils.lerp(thigh[2],hingeCenter[2],f)+forward,width,depth];
       shell(hip,2,[section(.91,.071,.25),section(.69,.102,.39),
-        section(.27,.104,.44),section(.14,.076,.31)],armor).name='ThighCheek';
+        section(.36,.104,.39),section(.255,.070,.216)],armor).name='ThighCheek';
       shell(hip,2,[section(.70,.081,.26,.123),section(.51,.108,.28,.119),
         section(.32,.091,.25,.105)],ivory).name='ThighCheekTrim';
       rod(hip,0,[x,2.71,.51],[x,4.03,.05],.052,dark,.055);
@@ -544,7 +554,12 @@ function start(T) {
     }
     rod(knee,1,[centerX-.232,2.65,.52],[centerX+.232,2.65,.52],.105,steel,.105,24);
     const shinRing=(f,w,d)=>[...v(hingeCenter).lerp(v(shinEnd),f).toArray(),w,d];
-    shell(knee,2,[shinRing(.93,.19,.24),shinRing(.35,.374,.48),shinRing(.10,.31,.42)],armor);
+    const ankleShinRing=(f,w,d,back)=>{
+      const ring=shinRing(f,w,d);ring[2]-=back;return ring;
+    };
+    shell(knee,2,[ankleShinRing(.87,.172,.171,.071),ankleShinRing(.64,.213,.193,.139),
+      ankleShinRing(.48,.259,.247,.148),ankleShinRing(.33,.343,.337,.094),
+      shinRing(.10,.31,.42)],armor).name='ShinArmor';
     rod(knee,0,hingeCenter,shinEnd,.10,silver,.073);
     rod(knee,1,[hingeCenter[0]+s*.13,2.53,.52],[shinEnd[0]+s*.08,.70,0],.052,bronze);
     for(let i=0;i<3;i++){
@@ -558,9 +573,9 @@ function start(T) {
     const ax=s*.50;
     rod(knee,0,[ax-.195,.55,0],[ax+.195,.55,0],.115,dark,.115,24);
     for(const edge of [-1,1]){
-      const x=ax+edge*.15;
-      shell(knee,2,[[x,.44,0,.071,.18],[x,.59,.005,.084,.29],
-        [x,.79,.035,.079,.22],[ax+edge*.095,.96,.08,.064,.17]],armor);
+      const x=ax+edge*.177;
+      shell(knee,2,[[x,.49,0,.056,.13],[x,.59,-.01,.061,.20],
+        [x,.76,-.008,.061,.17],[ax+edge*.117,.90,.023,.051,.14]],armor).name='AnkleFork';
       rod(knee,1,[x,.55,0],[x+edge*.037,.55,0],.131,bronze,.131,24);
       rod(ankle,1,[x+edge*.038,.55,0],[x+edge*.054,.55,0],.105,silver,.091,24);
       const face=x+edge*.055;
@@ -575,10 +590,9 @@ function start(T) {
     }
     shell(ankle,0,[[ax,.15,.10,.20,.16],[ax,.33,.075,.18,.17],
       [ax,.52,.015,.22,.15]],silver);
-    for(let i=0;i<3;i++){
-      const y=.26+i*.06,z=.083-i*.016;
-      shell(ankle,2,[[ax,y,z,.215,.21],[ax,y+.026,z,.231,.22],
-        [ax,y+.045,z-.006,.195,.17]],i===1?armor:dark);
+    for(const [y,z,width] of [[.349,.055,.148],[.393,.043,.164],[.435,.030,.176]]){
+      shell(ankle,2,[[ax,y,z,width,.118],[ax,y+.019,z,width+.011,.127],
+        [ax,y+.034,z-.006,width-.020,.101]],jointArmor).name='AnkleCuff';
     }
     // Both ends follow their respective bones; the polished shaft slides into its sleeve.
     const lug=[ax-s*.11,.88,.10],heel=[ax-s*.11,.29,-.09];
@@ -598,8 +612,8 @@ function start(T) {
     }
     shell(foot,2,[[ax,.066,-.058,.37,.20],[ax,.120,-.062,.34,.18],
       [ax,.178,-.036,.27,.13]],dark).name='HeelCap';
-    shell(foot,2,[[ax,.071,.12,.35,.43],[ax,.17,.11,.36,.41],
-      [ax,.235,.085,.285,.34]],armor);
+    shell(foot,2,[[ax,.071,.12,.35,.43],[ax,.154,.089,.34,.373],
+      [ax,.198,.058,.24,.254]],armor).name='FootShell';
     const toe=loft([[.19,.31,.20],[.34,.33,.18],[.70,.21,.12],[1.00,.016,.035]].map(([z,w,h])=>
       [[-w/2,0,z],[w/2,0,z],[w/2,h*.65,z],[w*.31,h,z],[-w*.31,h,z],[-w/2,h*.65,z]]));
     const wedge=part(toeHinge,2,toe,[s*.50,0,0],ivory);
@@ -841,6 +855,109 @@ function start(T) {
   const trims=new Map(fineJoints.map(g=>[g,0]));
   const wingJoints=new Set(wings.flatMap(({collar,shoulder,elbow})=>[collar,shoulder,elbow]));
   const knobs=[fan,pitch,vector,spread];
+  const hipPitchMax=70, hipYawMin=-24, hipRollMin=-7;
+  const isArmor=mesh=>mesh.isMesh&&mesh.userData.layer==='L2'&&!mesh.userData.plume;
+  function armorSections(mesh,axis){
+    const geometry=mesh.geometry;
+    geometry.computeBoundingBox();
+    const {min,max}=geometry.boundingBox;
+    if(geometry.index||max[axis]-min[axis]<.28)return [geometry.boundingBox];
+    const cuts=Array.from({length:6},(_,i)=>lerp(min[axis],max[axis],i/5));
+    const sections=cuts.slice(1).map(()=>new T.Box3());
+    const points=geometry.attributes.position, vertex=new T.Vector3(), triangle=new T.Box3();
+    for(let i=0;i<points.count;i+=3){
+      triangle.makeEmpty();
+      for(let j=0;j<3;j++)triangle.expandByPoint(vertex.fromBufferAttribute(points,i+j));
+      sections.forEach((section,j)=>{
+        if(triangle.max[axis]<cuts[j]||triangle.min[axis]>cuts[j+1])return;
+        vertex.copy(triangle.min);vertex[axis]=Math.max(triangle.min[axis],cuts[j]);section.expandByPoint(vertex);
+        vertex.copy(triangle.max);vertex[axis]=Math.min(triangle.max[axis],cuts[j+1]);section.expandByPoint(vertex);
+      });
+    }
+    return sections.filter(section=>!section.isEmpty());
+  }
+  const tailObstacles=[pelvicArmor,keelArmor,tailSleeve,...waist.children.filter(isArmor),
+    ...legs.flatMap(({hip,knee})=>[...hip.children.filter(isArmor),...knee.children.filter(isArmor)])]
+    .flatMap(mesh=>armorSections(mesh,'y').map(section=>({mesh,section,bounds:new T.Box3()})));
+  const tailClearanceParts=[];
+  tailSweep.traverse(mesh=>{
+    if(isArmor(mesh))tailClearanceParts.push({mesh,sections:armorSections(mesh,'z')});
+  });
+  const tailPoseJoints=[waist,keel,tailSweep,tail,...tailFans,...legs.flatMap(({hip,knee})=>[hip,knee])];
+  const lastTailRotations=tailPoseJoints.map(()=>new T.Quaternion());
+  let lastTailFloor, resolvedTail;
+  const bodyInverse=new T.Matrix4(), armorToBody=new T.Matrix4(), tailBounds=new T.Box3();
+  function tailExtension(){
+    const blocked=[];
+    for(const {mesh,sections} of tailClearanceParts){
+      armorToBody.multiplyMatrices(bodyInverse,mesh.matrixWorld);
+      for(const section of sections){
+        const {min,max}=tailBounds.copy(section).applyMatrix4(armorToBody);
+        for(const {bounds} of tailObstacles){
+          const gap=Math.max(bounds.min.x-max.x,min.x-bounds.max.x,bounds.min.y-max.y,min.y-bounds.max.y);
+          if(gap>=.065||max.z<bounds.min.z-.016)continue;
+          const start=min.z-bounds.max.z-.016;
+          const base=Math.max(0,start), blend=1-T.MathUtils.smoothstep(gap,0,.065);
+          blocked.push([start,lerp(base,max.z-bounds.min.z+.016,blend)]);
+        }
+      }
+    }
+    // Moving out of one overlap can enter the next, so resolve the intervals in travel order.
+    let extension=0;
+    blocked.sort((a,b)=>a[0]-b[0]);
+    for(const [start,end] of blocked){
+      if(start>extension)break;
+      extension=Math.max(extension,end);
+    }
+    return extension;
+  }
+  function clearTail(minPitch){
+    bodyInverse.copy(body.matrixWorld).invert();
+    for(const {mesh,section,bounds} of tailObstacles){
+      armorToBody.multiplyMatrices(bodyInverse,mesh.matrixWorld);
+      bounds.copy(section).applyMatrix4(armorToBody);
+    }
+    // Use the sliding mount for small corrections. For a deep fold, pitch the fan clear first.
+    const stroke=.67, preferred=tail.rotation.x;
+    const upper=Math.max(preferred,rad(65));
+    let extension=tailExtension(), pitch=preferred;
+    if(extension>stroke){
+      for(let distance=rad(6);distance<upper-minPitch&&extension>stroke;distance+=rad(6)){
+        for(const sign of [-1,1]){
+          const candidate=T.MathUtils.clamp(preferred+distance*sign,minPitch,upper);
+          tail.rotation.x=candidate;tail.updateMatrixWorld(true);
+          const travel=tailExtension();
+          if(travel<extension){pitch=candidate;extension=travel;}
+          if(extension<=stroke)break;
+        }
+      }
+      if(extension<=stroke){
+        let clear=pitch, blocked=preferred;
+        for(let i=0;i<7;i++){
+          const middle=(clear+blocked)/2;
+          tail.rotation.x=middle;tail.updateMatrixWorld(true);
+          const travel=tailExtension();
+          if(travel<=stroke){clear=middle;extension=travel;}else blocked=middle;
+        }
+        pitch=clear;
+      }
+    }
+    return {pitch,extension};
+  }
+  function placeTail(minPitch){
+    if(lastTailFloor!==minPitch||tailPoseJoints.some((joint,i)=>!joint.quaternion.equals(lastTailRotations[i]))){
+      lastTailFloor=minPitch;
+      tailPoseJoints.forEach((joint,i)=>lastTailRotations[i].copy(joint.quaternion));
+      resolvedTail=clearTail(minPitch);
+    }
+    const {pitch,extension}=resolvedTail;
+    const rootZ=tailZ-extension;
+    tailStem.position.z=(tailStemStart+rootZ)/2;
+    tailStem.scale.y=(tailStemStart-rootZ)/(tailStemStart-tailZ);
+    tail.rotation.x=pitch;
+    tailSweep.position.z=rootZ;
+    tailSweep.updateMatrixWorld(true);
+  }
   function applyKnobs(){
     tail.rotation.x=rad(90-pitch.valueAsNumber)+waist.rotation.x;
     tail.rotation.z=rad(trims.get(tail));
@@ -914,6 +1031,17 @@ function start(T) {
       if(f===1){transition=null;}
     }
     applyKnobs();
+    // A turned-in leg needs a wider stance before the two thigh guards meet.
+    for(const {s,hip,ankle,toeHinge} of legs){
+      const yaw=T.MathUtils.clamp(s*hip.rotation.y,rad(hipYawMin),rad(80));
+      const minRoll=rad(hipRollMin+14*T.MathUtils.smoothstep(-yaw,rad(2),rad(24)));
+      hip.rotation.x=T.MathUtils.clamp(hip.rotation.x,-Math.PI/2,rad(hipPitchMax));
+      hip.rotation.y=s*yaw;
+      hip.rotation.z=s*T.MathUtils.clamp(s*hip.rotation.z,minRoll,rad(80));
+      // Let the toe follow a deep ankle tuck instead of curling back through the shin.
+      toeHinge.rotation.x=Math.max(toeHinge.rotation.x,rad(-92)-ankle.rotation.x);
+    }
+    tailSweep.position.z=tailZ;
     // Anchor the ankle in world space while the planar leg joints fold.
     // On takeoff, blend smoothly from the planted solution to the flight path.
     body.position.set(0,0,0);body.updateMatrixWorld(true);
@@ -938,12 +1066,14 @@ function start(T) {
     body.position.z=-ankleWorld.z*(1-liftBlend)+travel*liftBlend;
     body.updateMatrixWorld(true);
     // Protect the long tail when the pilot asks for full extension near the floor.
+    let tailFloor=-Math.PI/2;
     if(body.position.y < -1.5 && pitch.valueAsNumber>110){
       const base=tail.getWorldPosition(ankleWorld);
-      const minPitch=-Math.asin(Math.min(1,Math.max(0,(base.y-.16)/2.16)));
-      tail.rotation.x=Math.max(tail.rotation.x,minPitch);
+      tailFloor=-Math.asin(Math.min(1,Math.max(0,(base.y-.16)/2.16)));
+      tail.rotation.x=Math.max(tail.rotation.x,tailFloor);
       tail.updateMatrixWorld(true);
     }
+    placeTail(tailFloor);
     shadow.material.opacity=.52-.35*liftBlend;shadow.position.z=body.position.z;
     for(const leg of legs)for(const patch of leg.patches){
       const mesh=patch.meshes[0];
@@ -1139,9 +1269,9 @@ function start(T) {
   angleDial(armGroup,'armBend','Gập khuỷu tay',pair(arms,'lower'),'x');
   angleDial(armGroup,'forearmRoll','Xoay dọc cẳng tay',pair(arms,'roll'),'y',true,-85,85);
   const legGroup=group('leg','Hông và gối');
-  angleDial(legGroup,'hipAngle','Gập hông',pair(legs,'hip'),'x',false,-90,100);
-  angleDial(legGroup,'hipYaw','Xoay hông',pair(legs,'hip'),'y',true,-80,80);
-  angleDial(legGroup,'hipRoll','Dang chân',pair(legs,'hip'),'z',true,-80,80);
+  angleDial(legGroup,'hipAngle','Gập hông',pair(legs,'hip'),'x',false,-90,hipPitchMax);
+  angleDial(legGroup,'hipYaw','Xoay hông',pair(legs,'hip'),'y',true,hipYawMin,80);
+  angleDial(legGroup,'hipRoll','Dang chân',pair(legs,'hip'),'z',true,hipRollMin,80);
   angleDial(legGroup,'kneeAngle','Gập gối',pair(legs,'knee'),'x',false,-55,165);
   const feet=group('foot','Cổ chân và bàn chân');
   angleDial(feet,'ankleAngle','Gập cổ chân',pair(legs,'ankle'),'x',false,-110,95);
