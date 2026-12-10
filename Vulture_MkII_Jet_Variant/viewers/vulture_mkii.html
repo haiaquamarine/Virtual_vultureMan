@@ -627,6 +627,12 @@ function start(T) {
     rod(foot,1,[ax-.14,.12,.19],[ax+.14,.12,.19],.034,silver,.034,12);
     rod(toeHinge,0,[s*.50,.12,.18],[s*.50,.047,.93],.045,dark,.012);
     const arm=joint(waist,'ArmShoulder'+s,[s*.92,6.2,.28]),lower=joint(arm,'ArmElbow'+s,[s*1.34,4.85,.20]);
+    const shoulderOffset=s*.124;
+    arm.position.x+=shoulderOffset;
+    const shoulderCenter=arm.userData.anchor, elbowCenter=lower.userData.anchor;
+    part(arm,1,new T.SphereGeometry(.116,18,12),shoulderCenter,steel).name='ArmShoulderCore';
+    part(waist,2,new T.SphereGeometry(.141,20,14),[shoulderCenter[0]+shoulderOffset,6.2,.28],jointArmor).name='ArmShoulderCover';
+    part(lower,2,new T.SphereGeometry(.129,20,14),elbowCenter,jointArmor).name='ArmElbowCover';
     // Align the bearing with the forearm centreline, then undo that basis for the rest mesh.
     const wrist=[s*1.86,1.3,.62],axisSeat=new T.Group();
     axisSeat.userData.anchor=lower.userData.anchor;lower.add(axisSeat);
@@ -663,9 +669,15 @@ function start(T) {
     pods.push({s,arm,pod,spare,home:pod.position.clone(),installed:true,action:null});
     rod(arm,0,arm.userData.anchor,lower.userData.anchor,.105,silver);
     rod(arm,1,[s*1.03,6.05,.37],[s*1.39,5.04,.32],.061,bronze);
-    shell(arm,2,[[s*1.27,5.11,.23,.23,.24],[s*1.13,5.82,.28,.37,.44],[s*.96,6.22,.22,.52,.53]],ivory);
+    shell(arm,2,[[s*1.24,5.25,.24,.215,.234],[s*1.14,5.69,.253,.36,.39],
+      [s*1.03,5.96,.244,.299,.325],[s*1.00,6.035,.25,.225,.245]],ivory).name='UpperArmArmor';
     rod(forearm,0,lower.userData.anchor,wrist,.095,dark,.062);
-    shell(forearm,2,[[s*1.86,1.30,.62,.10,.16],[s*1.52,3.99,.30,.25,.29],[s*1.40,4.69,.22,.34,.37]],armor);
+    const rollAxis=v(wrist).sub(v(elbowCenter)).normalize();
+    const alongForearm=distance=>v(elbowCenter).addScaledVector(rollAxis,distance).toArray();
+    rod(lower,2,alongForearm(.137),alongForearm(.244),.116,jointArmor,.103,20).name='ForearmCuff';
+    rod(forearm,1,alongForearm(.245),alongForearm(.408),.101,steel,.111,20);
+    shell(forearm,2,[[s*1.86,1.30,.62,.10,.16],[s*1.52,3.99,.30,.25,.29],
+      [s*1.43,4.46,.245,.286,.304],[s*1.41,4.53,.235,.21,.225]],armor).name='ForearmArmor';
   }
 
   const scaleFigure=new T.Group();
@@ -804,6 +816,14 @@ function start(T) {
   // A slight shoulder tuck gives the longer shells clearance at the wing folds.
   const podClearanceAngles={falcon:[-.09,-.6,0],dive:[0,-.8,0],
     boarding:[.09,0,.09],vtol:[-.09,0,-.09]};
+  const armTravel={pitch:[-64,54],yaw:[-57,40],roll:[-8,44],bend:[-123,9],forearm:[-85,85]};
+  const armStops=Object.fromEntries(Object.entries(armTravel).map(([joint,limits])=>[joint,limits.map(rad)]));
+  const deepWingFolds=new Set(['dive','falcon','mantle']);
+  const armTransit=new Map(arms.flatMap(({s,arm,lower,roll})=>[
+    [arm,new T.Quaternion().setFromEuler(new T.Euler(rad(-52),s*rad(-18),s*rad(-4)))],
+    [lower,new T.Quaternion().setFromEuler(new T.Euler(rad(-16),0,0))],
+    [roll,new T.Quaternion()],
+  ]));
   function configuredPose(name){
     const folded=name==='ground'||name==='boarding', kneel=name==='boarding', hover=name==='vtol', cruise=name==='cruise', dive=name==='dive', falcon=name==='falcon';
     const mantle=name==='mantle',fast=mantle||falcon;
@@ -853,10 +873,123 @@ function start(T) {
   // Offsets are applied after coordinated fan, vector and lateral-tip motion.
   const fineJoints=[...wings.map(w=>w.twist),...wingJets.map(w=>w.g),...coverts.map(w=>w.covert),...tailFans,tail];
   const trims=new Map(fineJoints.map(g=>[g,0]));
-  const wingJoints=new Set(wings.flatMap(({collar,shoulder,elbow})=>[collar,shoulder,elbow]));
+  const wingJoints=new Set(wings.flatMap(({collar,shoulder,elbow,tip})=>[collar,shoulder,elbow,tip]));
   const knobs=[fan,pitch,vector,spread];
   const hipPitchMax=70, hipYawMin=-24, hipRollMin=-7;
   const isArmor=mesh=>mesh.isMesh&&mesh.userData.layer==='L2'&&!mesh.userData.plume;
+  function armorMeshes(group){
+    const meshes=[];
+    group.traverse(mesh=>{if(isArmor(mesh))meshes.push(mesh);});
+    return meshes;
+  }
+  const armClearanceMeshes=arms.map(({arm,lower},i)=>({
+    upper:arm.children.filter(isArmor), lower:armorMeshes(lower),
+    pods:[pods[i].pod,pods[i].spare].map(armorMeshes),
+  }));
+  const armObstacles=[...waist.children.filter(isArmor),...body.children.filter(isArmor),
+    ...hatch.children.filter(isArmor),...wings.flatMap(({collar})=>armorMeshes(collar))];
+  const armPoseNodes=[waist,hatch,...wings.flatMap(({collar,shoulder,twist,elbow,tip})=>[collar,shoulder,twist,elbow,tip]),
+    ...wingJets.map(({g})=>g),...coverts.map(({covert})=>covert),...arms.flatMap(({arm,lower,roll})=>[arm,lower,roll]),
+    ...pods.flatMap(({pod,spare})=>[pod,spare])];
+  const lastArmPose=armPoseNodes.map(()=>({position:new T.Vector3(),rotation:new T.Quaternion(),parent:null}));
+  const armSpace=new T.Matrix4(), clearanceRay=new T.Ray(), clearancePoint=new T.Vector3();
+  function armorShape(mesh){
+    const geometry=mesh.geometry;
+    if(geometry.boundingBox===null)geometry.computeBoundingBox();
+    const matrix=new T.Matrix4().multiplyMatrices(armSpace,mesh.matrixWorld);
+    return {geometry,matrix,box:geometry.boundingBox.clone().applyMatrix4(matrix)};
+  }
+  function facesOf(shape){
+    if(shape.faces)return shape.faces;
+    const {geometry,matrix}=shape, points=geometry.attributes.position, index=geometry.index;
+    const vertices=Array.from({length:points.count},(_,i)=>new T.Vector3().fromBufferAttribute(points,i).applyMatrix4(matrix));
+    const faces=[];
+    for(let i=0;i<(index?.count??points.count);i+=3){
+      const face=[0,1,2].map(j=>vertices[index?index.getX(i+j):i+j]);
+      faces.push({face,box:new T.Box3().setFromPoints(face)});
+    }
+    shape.faces=faces;
+    return faces;
+  }
+  function edgeCrosses(start,end,face){
+    clearanceRay.origin.copy(start);
+    const length=clearanceRay.direction.subVectors(end,start).length();
+    if(length<.00001)return false;
+    clearanceRay.direction.divideScalar(length);
+    const hit=clearanceRay.intersectTriangle(...face,false,clearancePoint);
+    if(!hit)return false;
+    const distance=start.distanceTo(hit);
+    return distance>.00001&&distance<length-.00001;
+  }
+  function armorCrosses(a,b){
+    if(!a.box.intersectsBox(b.box))return false;
+    for(const first of facesOf(a))for(const second of facesOf(b)){
+      if(!first.box.intersectsBox(second.box))continue;
+      for(let i=0;i<3;i++)if(edgeCrosses(first.face[i],first.face[(i+1)%3],second.face)||
+        edgeCrosses(second.face[i],second.face[(i+1)%3],first.face))return true;
+    }
+    return false;
+  }
+  function armIsClear(side,upper,lower,obstacles){
+    side.arm.updateMatrixWorld(true);
+    const parent=upper.map(armorShape), child=lower.map(armorShape);
+    return [...parent,...child].every(shape=>(side.s>0?shape.box.min.x>=.012:shape.box.max.x<=-.012)&&
+      !obstacles.some(other=>armorCrosses(shape,other)))&&
+      !child.some(shape=>parent.some(other=>armorCrosses(shape,other)));
+  }
+  function clearArmArmor(){
+    if(armPoseNodes.every((node,i)=>{
+      const last=lastArmPose[i];
+      return last.parent===node.parent&&last.position.equals(node.position)&&last.rotation.equals(node.quaternion);
+    }))return;
+    armSpace.copy(waist.matrixWorld).invert();
+    const obstacles=armObstacles.map(armorShape);
+    const requested=arms.map(({s,arm,lower})=>[arm.rotation.x,s*arm.rotation.y,s*arm.rotation.z,lower.rotation.x]);
+    const armPanels=armClearanceMeshes.map(({upper,lower,pods:podMeshes},i)=>{
+      const cover=pods[i].installed||pods[i].action?podMeshes.find(meshes=>meshes[0].parent===pods[i].pod):null;
+      return {upper:cover?[...upper,...cover]:upper,lower};
+    });
+    const paired=pods[0].installed===pods[1].installed&&!pods.some(p=>p.action)&&
+      requested[0].every((value,i)=>Math.abs(value-requested[1][i])<.0001)&&
+      Math.abs(arms[0].roll.rotation.y+arms[1].roll.rotation.y)<.0001;
+    // Preserve the symmetry of authored poses while still allowing separate left/right edits.
+    for(const indices of paired?[[0,1]]:[[0],[1]]){
+      const isClear=()=>indices.every(i=>armIsClear(arms[i],armPanels[i].upper,armPanels[i].lower,obstacles));
+      if(isClear())continue;
+      const from=requested[indices[0]];
+      const set=(target,amount)=>{
+        for(const i of indices){
+          const {s,arm,lower}=arms[i], a=requested[i];
+          arm.rotation.set(lerp(a[0],target[0],amount),s*lerp(a[1],target[1],amount),s*lerp(a[2],target[2],amount));
+          lower.rotation.x=lerp(a[3],target[3],amount);
+        }
+      };
+      // Keep the pose near the requested angle while moving the panels back below the wing.
+      const poses=[[-.30,-.20,.06,from[3]],[from[0],-.98,.08,from[3]],[-.28,-.94,-.065,from[3]],
+        [-.28,-.18,.07,-.25],[-.51,-.88,.10,-1.51],[-.51,-.29,.13,-1.51],
+        [.14,-.55,.04,-.21],[0,-.12,.08,0],[-.72,-.10,.06,-.77]];
+      let solved=false;
+      for(let step=1;step<=8&&!solved;step++)for(const target of poses){
+        const amount=step/8;
+        set(target,amount);
+        if(!isClear())continue;
+        let blocked=(step-1)/8, clear=amount;
+        for(let j=0;j<7;j++){
+          const middle=(blocked+clear)/2;
+          set(target,middle);
+          if(isClear())clear=middle;else blocked=middle;
+        }
+        set(target,clear);
+        solved=true;break;
+      }
+      if(!solved)set(from,0);
+      indices.forEach(i=>arms[i].arm.updateMatrixWorld(true));
+    }
+    armPoseNodes.forEach((node,i)=>{
+      const last=lastArmPose[i];
+      last.position.copy(node.position);last.rotation.copy(node.quaternion);last.parent=node.parent;
+    });
+  }
   function armorSections(mesh,axis){
     const geometry=mesh.geometry;
     geometry.computeBoundingBox();
@@ -976,6 +1109,30 @@ function start(T) {
   }
   function setKnobs(vals){knobs.forEach((el,i)=>{el.value=vals[i];el.oninput();});}
   setKnobs([9,136,16,75]);configuredPose(pose);applyKnobs();
+  const openWingRotations=new Map([...wingJoints].map(joint=>[joint,joint.quaternion.clone()]));
+  function transitNeeded(from,to){return from!==to&&(deepWingFolds.has(from)||deepWingFolds.has(to));}
+  function transitRoute(from,to,f){
+    const smooth=T.MathUtils.smoothstep;
+    const wingProgress=smooth(f,.25,.70), via=from!=='spread'&&to!=='spread';
+    const firstWingLeg=via&&wingProgress<.5;
+    return {via,firstWingLeg,
+      wingLeg:via?smooth(wingProgress,firstWingLeg?0:.5,firstWingLeg?.5:1):wingProgress,
+      armsInbound:f<.25,armProgress:f<.25?smooth(f,0,.25):smooth(f,.70,1)};
+  }
+  function routeRotation(joint,from,to,weight,route){
+    const transit=route&&armTransit.get(joint);
+    if(transit){
+      joint.quaternion.slerpQuaternions(route.armsInbound?from:transit,route.armsInbound?transit:to,route.armProgress);
+    }else if(route&&wingJoints.has(joint)){
+      const open=route.via?openWingRotations.get(joint):null;
+      joint.quaternion.slerpQuaternions(open&&!route.firstWingLeg?open:from,open&&route.firstWingLeg?open:to,route.wingLeg);
+    }else{
+      joint.quaternion.slerpQuaternions(from,to,weight);
+    }
+  }
+  function routeWingValue(route,from,to,open){
+    return lerp(route.via&&!route.firstWingLeg?open:from,route.firstWingLeg?open:to,route.wingLeg);
+  }
   const angles=()=>moving.map(g=>g.quaternion.clone());
   let liftBlend=0,travel=0;
   const ankleWorld=new T.Vector3(),contactPoint=new T.Vector3();
@@ -987,9 +1144,11 @@ function start(T) {
   function selectPose(name){
     stopPlayback();
     const from=angles(),old=pose;
+    const staged=transitNeeded(old,name);
     pose=name;syncPoseControls();
     configuredPose(name);const to=angles();moving.forEach((g,i)=>g.quaternion.copy(from[i]));
-    transition={start:performance.now(),from,to,knobs:knobs.map(el=>el.valueAsNumber),
+    const duration=(name==='falcon'||name==='mantle'?2300:1500)+(staged?550:0);
+    transition={start:performance.now(),staged,duration,fromPose:old,from,to,knobs:knobs.map(el=>el.valueAsNumber),
       step:steps.position.z,backFold,travel,lift:elevation,air:liftBlend,trims:fineJoints.map(g=>trims.get(g)),
       leavingBoarding:old==='boarding'&&name!=='boarding'};
   }
@@ -1001,21 +1160,28 @@ function start(T) {
     if(playback)advancePlayback(now);
     if(transition){
       const a=transition, falcon=pose==='falcon'||pose==='mantle';
-      const f=Math.min(1,(now-a.start)/(falcon?2300:1500)),t=f*f*(3-2*f),p=poses[pose];
+      const f=Math.min(1,(now-a.start)/a.duration),t=f*f*(3-2*f),p=poses[pose];
       const landing=pose==='boarding';
       const smooth=T.MathUtils.smoothstep;
       const phase=a.leavingBoarding?Math.max(0,(f-.23)/.77):f;
       const joints=smooth(phase,0,landing?.68:1);
       const access=landing?smooth(f,.76,1):a.leavingBoarding?smooth(f,0,.23):t;
       const tuck=smooth(phase,0,.68);
+      // Pass the wing through the tight part of its sweep after the arms move forward.
+      const route=a.staged?transitRoute(a.fromPose,pose,f):null;
       moving.forEach((g,i)=>{
         const weight=g===hatch?access:(falcon||pose==='dive')&&wingJoints.has(g)?tuck:joints;
-        g.quaternion.slerpQuaternions(a.from[i],a.to[i],weight);
+        routeRotation(g,a.from[i],a.to[i],weight,route);
       });
-      backFold=lerp(a.backFold,pose==='mantle'?1:0,joints);
+      const targetFold=pose==='mantle'?1:0;
+      backFold=route?routeWingValue(route,a.backFold,targetFold,0):lerp(a.backFold,targetFold,joints);
       fineJoints.forEach((g,i)=>trims.set(g,lerp(a.trims[i],0,joints)));
       const targets=[p.fan,p.tail,p.vector,p.splay];
-      setKnobs(targets.map((end,i)=>a.manual?.[i]??lerp(a.knobs[i],end,t)));
+      setKnobs(targets.map((end,i)=>{
+        if(a.manual?.[i]!==undefined)return a.manual[i];
+        if(!route||i<2)return lerp(a.knobs[i],end,t);
+        return routeWingValue(route,a.knobs[i],end,i===2?poses.spread.vector:poses.spread.splay);
+      }));
       steps.position.z=lerp(a.step,.62+(landing?.30:0),access);
       travel=pose==='dive'?a.travel+8*f*f:lerp(a.travel,pose==='cruise'?-4.5:0,t);
       liftBlend=lerp(a.air,pose==='vtol'||pose==='cruise'||pose==='dive'?1:0,joints);
@@ -1041,10 +1207,18 @@ function start(T) {
       // Let the toe follow a deep ankle tuck instead of curling back through the shin.
       toeHinge.rotation.x=Math.max(toeHinge.rotation.x,rad(-92)-ankle.rotation.x);
     }
+    for(const {s,arm,lower,roll} of arms){
+      arm.rotation.x=T.MathUtils.clamp(arm.rotation.x,...armStops.pitch);
+      arm.rotation.y=s*T.MathUtils.clamp(s*arm.rotation.y,...armStops.yaw);
+      arm.rotation.z=s*T.MathUtils.clamp(s*arm.rotation.z,...armStops.roll);
+      lower.rotation.x=T.MathUtils.clamp(lower.rotation.x,...armStops.bend);
+      roll.rotation.y=s*T.MathUtils.clamp(s*roll.rotation.y,...armStops.forearm);
+    }
     tailSweep.position.z=tailZ;
     // Anchor the ankle in world space while the planar leg joints fold.
     // On takeoff, blend smoothly from the planted solution to the flight path.
     body.position.set(0,0,0);body.updateMatrixWorld(true);
+    clearArmArmor();
     legs[0].ankle.getWorldPosition(ankleWorld);
     let supportY=0;
     if(liftBlend<1){
@@ -1263,11 +1437,11 @@ function start(T) {
   featherDials('wingJet','Từng lông phản lực cánh',[-1,1].map(side=>wingJets.filter(w=>w.s===side).map(w=>w.g)));
   featherDials('covert','Từng lông phủ cánh',[-1,1].map(side=>coverts.filter(w=>w.s===side).map(w=>w.covert)));
   const armGroup=group('arm','Cánh tay');
-  angleDial(armGroup,'armPitch','Nâng cánh tay',pair(arms,'arm'),'x');
-  angleDial(armGroup,'armYaw','Xoay vai tay',pair(arms,'arm'),'y',true);
-  angleDial(armGroup,'armRoll','Dang cánh tay',pair(arms,'arm'),'z',true);
-  angleDial(armGroup,'armBend','Gập khuỷu tay',pair(arms,'lower'),'x');
-  angleDial(armGroup,'forearmRoll','Xoay dọc cẳng tay',pair(arms,'roll'),'y',true,-85,85);
+  angleDial(armGroup,'armPitch','Nâng cánh tay',pair(arms,'arm'),'x',false,...armTravel.pitch);
+  angleDial(armGroup,'armYaw','Xoay vai tay',pair(arms,'arm'),'y',true,...armTravel.yaw);
+  angleDial(armGroup,'armRoll','Dang cánh tay',pair(arms,'arm'),'z',true,...armTravel.roll);
+  angleDial(armGroup,'armBend','Gập khuỷu tay',pair(arms,'lower'),'x',false,...armTravel.bend);
+  angleDial(armGroup,'forearmRoll','Xoay dọc cẳng tay',pair(arms,'roll'),'y',true,...armTravel.forearm);
   const legGroup=group('leg','Hông và gối');
   angleDial(legGroup,'hipAngle','Gập hông',pair(legs,'hip'),'x',false,-90,hipPitchMax);
   angleDial(legGroup,'hipYaw','Xoay hông',pair(legs,'hip'),'y',true,hipYawMin,80);
@@ -1390,15 +1564,17 @@ function start(T) {
   const qa=new T.Quaternion(),qb=new T.Quaternion();
   function sampleKeys(a,b,t){
     const u=t*t*(3-2*t);
-    bones.forEach((g,i)=>g.quaternion.slerpQuaternions(qa.fromArray(a.rot[i]),qb.fromArray(b.rot[i]),u));
-    extraBones.forEach((g,i)=>g.quaternion.slerpQuaternions(
-      qa.fromArray(a.extraRot?.[i]??neutralRotation),qb.fromArray(b.extraRot?.[i]??neutralRotation),u));
+    const route=transitNeeded(a.pose,b.pose)?transitRoute(a.pose,b.pose,t):null;
+    bones.forEach((g,i)=>routeRotation(g,qa.fromArray(a.rot[i]),qb.fromArray(b.rot[i]),u,route));
+    extraBones.forEach((g,i)=>routeRotation(g,
+      qa.fromArray(a.extraRot?.[i]??neutralRotation),qb.fromArray(b.extraRot?.[i]??neutralRotation),u,route));
     fineJoints.forEach((g,i)=>trims.set(g,lerp(a.trims?.[i]??0,b.trims?.[i]??0,u)));
     plumeBanks.forEach((bank,i)=>{
       const input=plumeSizes[bank];input.value=lerp(a.plumes?.[i]??100,b.plumes?.[i]??100,u);input.oninput();
     });
-    setKnobs(a.values.map((v,i)=>lerp(v,b.values[i],u)));
-    backFold=lerp(a.backFold??Number(a.pose==='mantle'),b.backFold??Number(b.pose==='mantle'),u);
+    setKnobs(a.values.map((v,i)=>route&&i>=2?routeWingValue(route,v,b.values[i],i===2?poses.spread.vector:poses.spread.splay):lerp(v,b.values[i],u)));
+    const fromFold=a.backFold??Number(a.pose==='mantle'), toFold=b.backFold??Number(b.pose==='mantle');
+    backFold=route?routeWingValue(route,fromFold,toFold,0):lerp(fromFold,toFold,u);
     steps.position.z=lerp(a.step,b.step,u);travel=lerp(a.travel,b.travel,u);
     elevation=lerp(a.lift,b.lift,u);liftBlend=lerp(a.air,b.air,u);
     const mode=t<.5?a:b;
@@ -1471,7 +1647,7 @@ function start(T) {
   let lastDisplay=-Infinity;
   renderer.setAnimationLoop(now=>{
     const animating=transition||playback||pods.some(p=>p.action);
-    updateRig(now);animatePods(now);
+    animatePods(now);updateRig(now);
     for(const {ankle,from,to,sleeve,shaft} of ankleLinks){
       linkEnd.copy(to).applyQuaternion(ankle.quaternion).add(ankle.position);
       linkAxis.subVectors(linkEnd,from);
