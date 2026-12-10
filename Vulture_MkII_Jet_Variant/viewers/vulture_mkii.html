@@ -22,7 +22,7 @@ input[type=checkbox]{height:15px;width:15px;margin:0 7px 0 0;vertical-align:-2px
 @media(max-width:760px) and (min-height:550px){#stage{position:sticky;top:0;z-index:2;height:44dvh;min-height:210px}#jointDials input{scroll-margin-top:48dvh}}
 </style>
 <header><h1>Vulture <i>Mk.II</i></h1><span>Mô hình 3D tương tác</span></header>
-<main><div id="stage"><div id="tools"><select id="view" aria-label="Góc nhìn"><option value="front">Góc tổng thể</option><option value="rear">Cánh và đuôi</option><option value="cockpit">Khoang lái</option><option value="top">Nhìn từ trên</option><option value="ankle">Khớp cổ chân</option><option value="tail">Giáp lông đuôi</option><option value="arm">Hộp bắp tay</option><option value="side">Nhìn ngang</option></select> <button id="pan" aria-pressed="false" title="Đổi thao tác kéo sang dịch khung hình">Dịch khung</button> <button id="reframe" aria-label="Khôi phục góc nhìn">↺</button></div><div id="hint">Kéo để xoay · Kéo chuột phải để dịch · Cuộn hoặc chụm để thu phóng</div><div id="message" role="status">Đang dựng mô hình…</div></div>
+<main><div id="stage"><div id="tools"><select id="view" aria-label="Góc nhìn"><option value="front">Góc tổng thể</option><option value="rear">Cánh và đuôi</option><option value="cockpit">Khoang lái</option><option value="top">Nhìn từ trên</option><option value="wingRoot">Gốc cánh</option><option value="wingElbow">Khuỷu cánh</option><option value="wingTip">Khớp đầu cánh</option><option value="ankle">Khớp cổ chân</option><option value="tail">Giáp lông đuôi</option><option value="arm">Hộp bắp tay</option><option value="side">Nhìn ngang</option></select> <button id="pan" aria-pressed="false" title="Đổi thao tác kéo sang dịch khung hình">Dịch khung</button> <button id="reframe" aria-label="Khôi phục góc nhìn">↺</button></div><div id="hint">Kéo để xoay · Kéo chuột phải để dịch · Cuộn hoặc chụm để thu phóng</div><div id="message" role="status">Đang dựng mô hình…</div></div>
 <aside><section><h2>Tư thế</h2><select id="pose" aria-label="Tư thế"><option value="spread">Đứng · mở cánh</option><option value="ground">Đứng · gập cánh</option><option value="vtol">Bay thẳng đứng</option><option value="cruise">Bay hành trình</option><option value="dive">Bổ nhào tăng tốc</option><option value="falcon">Lao ngang · chim cắt</option><option value="mantle">Bay nhanh · cánh gập dọc lưng</option><option value="boarding">Quỳ · mở khoang lái</option></select><button id="board">Quỳ mở khoang lái</button><label id="scaleOption" hidden><input id="humanScale" type="checkbox">Hiện người cao 1,75 m</label></section>
 <details id="jointEditor" class="jointEditor" open><summary>Chỉnh khớp</summary>
 <label class="field">Tìm khớp <input type="search" id="jointSearch" placeholder="Ví dụ: cổ chân, đầu cánh" autocomplete="off"></label>
@@ -127,11 +127,33 @@ function start(T) {
   const layerMeshes=[[],[],[],[]], mats=[new Map(),new Map(),new Map(),new Map()];
   const silver=0xadb5b8, dark=0x333c41, armor=0x697477, ivory=0xb4bfc0, bronze=0xa6845f;
   const rubber=0x22292b, tread=0x394345, grip=0xb88a51;
+  const steel=0x788e9a, housing=0x384b56, wornEdge=0xa49b83;
+  // A repeatable roughness grain keeps painted panels softly reflective at close range.
+  const grainSize=48, grainPixels=new Uint8Array(grainSize*grainSize*4);
+  let grainSeed=712605;
+  for(let i=0;i<grainPixels.length;i+=4){
+    grainSeed=(Math.imul(1664525,grainSeed)+1013904223)>>>0;
+    const shade=206+(grainSeed>>>27);
+    grainPixels.set([shade,shade,shade,255],i);
+  }
+  const paintGrain=new T.DataTexture(grainPixels,grainSize,grainSize);
+  paintGrain.wrapS=paintGrain.wrapT=T.RepeatWrapping;
+  paintGrain.magFilter=T.LinearFilter;paintGrain.minFilter=T.LinearMipmapLinearFilter;
+  paintGrain.generateMipmaps=true;paintGrain.needsUpdate=true;
+  const painted={metalness:.10,roughness:.71,roughnessMap:paintGrain};
+  const castMetal={metalness:.63,roughness:.52};
+  const machined={metalness:.89,roughness:.28};
+  const elastomer={metalness:0,roughness:.90};
+  const finishes=new Map([
+    [silver,machined],[steel,machined],[wornEdge,{metalness:.57,roughness:.55}],
+    [dark,castMetal],[housing,castMetal],[bronze,{metalness:.65,roughness:.37}],
+    [rubber,elastomer],[tread,elastomer],[grip,painted],
+  ]);
   function material(layer,color,alpha,glow) {
     const key=[color,alpha,glow].join('/');
     if(!mats[layer].has(key)){
-      const matte=color===rubber||color===tread;
-      const m=new T.MeshStandardMaterial({color,metalness:glow ? .1 : matte ? 0 : .65,roughness:glow ? .35 : matte ? .86 : .41,
+      const finish=glow?{metalness:.1,roughness:.35}:finishes.get(color)??(layer===2?painted:layer===3?elastomer:castMetal);
+      const m=new T.MeshStandardMaterial({color,...finish,
         opacity:alpha,transparent:alpha<1,depthWrite:alpha===1,side:T.DoubleSide,
         emissive:glow?color:0,emissiveIntensity:glow?2:0});
       m.userData.baseOpacity=alpha; mats[layer].set(key,m);
@@ -152,6 +174,52 @@ function start(T) {
     const m=part(p,l,new T.CylinderGeometry(rEnd,r,dir.length(),n),mid.toArray(),col,alpha,glow);
     m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return m;
   }
+  function bearingFace(parent,center,axis,radius){
+    const normal=v(axis), tangent=new T.Vector3(axis[1],axis[2],axis[0]);
+    const bitangent=new T.Vector3().crossVectors(normal,tangent);
+    const face=v(center), at=depth=>face.clone().addScaledVector(normal,radius*depth).toArray();
+    rod(parent,1,center,at(.19),radius,steel,radius*.92,24).name='BearingCap';
+    rod(parent,1,at(.18),at(.22),radius*.63,rubber,radius*.63,18);
+    rod(parent,1,at(.22),at(.32),radius*.42,silver,radius*.35,18);
+    rod(parent,1,at(.31),at(.355),radius*.19,housing,radius*.19,6);
+    for(let i=0;i<4;i++){
+      const angle=(i+.5)*Math.PI/2;
+      const seat=face.clone().addScaledVector(normal,radius*.18)
+        .addScaledVector(tangent,Math.cos(angle)*radius*.76)
+        .addScaledVector(bitangent,Math.sin(angle)*radius*.76);
+      const tip=seat.clone().addScaledVector(normal,radius*.09);
+      rod(parent,1,seat.toArray(),tip.toArray(),radius*.082,housing,radius*.082,6);
+    }
+  }
+  // The yoke follows the inner segment and the central knuckle follows the moving segment.
+  function wingHinge(inboard,outboard,side,axis,radius,[start,end]){
+    const normal=v(axis), halfLength=(end-start)/2;
+    const center=v(outboard.userData.anchor).addScaledVector(normal,(start+end)/2);
+    const at=distance=>center.clone().addScaledVector(normal,distance).toArray();
+    const span=distance=>center.clone().add(new T.Vector3(side*distance,0,0)).toArray();
+    rod(inboard,1,span(-radius*1.7),span(-radius*.47),radius*.61,housing,radius*.78,10);
+    rod(outboard,1,span(radius*.30),span(radius*1.68),radius*.75,housing,radius*.60,10);
+    rod(outboard,1,at(-halfLength*.48),at(halfLength*.48),radius*.78,bronze,radius*.78,18).name='HingeKnuckle';
+    for(const sign of [-1,1]){
+      const inner=at(sign*halfLength*.52),outer=at(sign*halfLength);
+      rod(inboard,1,inner,outer,radius*.94,housing,radius,16);
+      bearingFace(inboard,outer,axis.map(value=>sign*value),radius*.93);
+    }
+  }
+  function flatSurface(positions,indices){
+    const indexed=new T.BufferGeometry();
+    indexed.setAttribute('position',new T.Float32BufferAttribute(positions,3));indexed.setIndex(indices);
+    const flat=indexed.toNonIndexed();flat.computeVertexNormals();indexed.dispose();
+    const {position,normal}=flat.attributes, uv=new Float32Array(position.count*2);
+    for(let i=0;i<position.count;i++){
+      const x=Math.abs(normal.getX(i)),y=Math.abs(normal.getY(i)),z=Math.abs(normal.getZ(i));
+      if(y>=x&&y>=z){uv[i*2]=position.getX(i);uv[i*2+1]=position.getZ(i);}
+      else if(x>=z){uv[i*2]=position.getZ(i);uv[i*2+1]=position.getY(i);}
+      else{uv[i*2]=position.getX(i);uv[i*2+1]=position.getY(i);}
+    }
+    flat.setAttribute('uv',new T.BufferAttribute(uv,2));
+    return flat;
+  }
   // Faceted shells joining beveled rectangular cross-sections [x,y,z,width,depth].
   function shell(p,l,rings,col,alpha=1) {
     const vertices=[], indices=[], center=rings[0].slice(0,3);
@@ -162,8 +230,7 @@ function start(T) {
     }
     const last=8*(rings.length-1);
     for(let j=1;j<7;j++)indices.push(0,j,j+1,last,last+j+1,last+j);
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);
-    const flat=g.toNonIndexed();flat.computeVertexNormals();g.dispose();return part(p,l,flat,center,col,alpha);
+    return part(p,l,flatSurface(vertices,indices),center,col,alpha);
   }
   const pods=[],tailFans=[],wingJets=[],coverts=[],arms=[],legs=[],wings=[],flames=[],ankleLinks=[];
 
@@ -178,9 +245,7 @@ function start(T) {
     }
     const end=(sections.length-1)*n;
     for(let j=1;j<n-1;j++)faces.push(0,j+1,j,end,end+j,end+j+1);
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(faces);
-    const flat=g.toNonIndexed();flat.computeVertexNormals();g.dispose();return flat;
+    return flatSurface(positions,faces);
   }
 
   // The planar vanes taper asymmetrically around a narrow central quill.
@@ -287,6 +352,9 @@ function start(T) {
     [0,7.14,-.06,1.36,1.53],[0,7.19,-.11,1.10,1.32]],ivory).name='CabinRoof';
   box(waist,2,[0,5.905,.73],[.71,.082,.15],armor).name='DoorSill';
   rod(waist,2,[-.33,5.94,.805],[.33,5.94,.805],.018,rubber);
+  for(const [x,w] of [[-.24,.045],[-.17,.06],[.10,.035],[.201,.051]]){
+    box(waist,2,[x,5.928,.806],[w,.005,.003],wornEdge);
+  }
   rod(hatch,2,[-.45,6.98,.88],[.45,6.98,.88],.041,dark);
   // Shingled dorsal panels close the cockpit behind the shoulder bearings.
   for(let i=0;i<3;i++){
@@ -298,6 +366,9 @@ function start(T) {
     box(steps,2,[0,y,z],[w,.068,depth],armor).name='BoardingTread';
     for(const dz of [-.075,0,.075])box(steps,2,[0,y+.037,z+dz],[w-.10,.015,.033],tread);
     box(steps,2,[0,y+.01,z+depth/2],[w-.065,.029,.016],grip);
+    for(const [x,length,dy] of [[-.26,.058,.014],[-.12,.071,.006],[.08,.039,.011],[.23,.055,.015]]){
+      box(steps,2,[w*x,y+dy,z+depth/2+.009],[length,.004,.003],wornEdge);
+    }
   }
   box(waist,0,[0,5.72,-.04],[.96,.06,1.22],silver);
   box(waist,3,[0,5.85,-.15],[.47,.14,.46],dark);
@@ -328,6 +399,12 @@ function start(T) {
   shell(keel,2,[[0,3.30,.22,.08,.10],[0,4.14,.16,.50,.52]],armor);
   const neck=joint(waist,'NeckPan',[0,7.02,.10]),head=joint(neck,'HeadTilt',[0,7.45,.22]);
   rod(neck,0,[0,7,.1],[0,7.45,.22],.085,dark);
+  rod(waist,1,[0,7.165,.10],[0,7.207,.10],.157,housing,.137,20);
+  rod(neck,1,[0,7.205,.10],[0,7.256,.113],.119,steel,.112,20);
+  for(const y of [7.265,7.301,7.335]){
+    const z=.113+(y-7.256)*.32;
+    rod(neck,1,[0,y-.019,z-.006],[0,y+.018,z+.006],.105,rubber,.083,16);
+  }
   shell(head,2,[[0,7.22,.43,.22,.43],[0,7.50,.34,.65,.81],[0,7.75,.04,.38,.30]],ivory);
   box(head,2,[0,7.47,.715],[.36,.06,.075],0xff5139,1,true);
   // Overlapping articulated panels leave openings around the waist and hip bearings.
@@ -344,6 +421,7 @@ function start(T) {
   }
   rod(body,0,[0,4.26,-.12],[0,4.22,-.34],.14,dark);
   rod(tail,1,[-.26,4.22,-.32],[.26,4.22,-.32],.12,bronze);
+  for(const s of [-1,1])bearingFace(tail,[s*.255,4.22,-.32],[s,0,0],.113);
   shell(tail,2,[[0,4.12,-.41,.40,.29],[0,4.23,-.43,.60,.32],
     [0,4.33,-.40,.38,.22]],armor);
   for(let j=-4;j<=4;j++){
@@ -362,12 +440,17 @@ function start(T) {
     const hinge=outerStart.map((v,i)=>T.MathUtils.lerp(v,outerEnd[i],2/3));
     const tip=joint(elbow,'WingtipFold'+s,[s*hinge[0],hinge[1],hinge[2]]);
     wings.push({s,collar,shoulder,twist,elbow,tip});
-    rod(elbow,1,[s*hinge[0],hinge[1],hinge[2]-.24],[s*hinge[0],hinge[1],hinge[2]+.18],.088,dark,.088,14);
-    for(const [p,a,b,count] of [[twist,[1.05,6.80,0],outerStart,6],
-      [elbow,outerStart,hinge,4],[tip,hinge,outerEnd,2]]){
+    part(shoulder,1,new T.SphereGeometry(.198,20,12),shoulder.userData.anchor,0x67808b).name='ShoulderHub';
+    wingHinge(collar,twist,s,[1,0,0],.215,[-.23,.23]);
+    wingHinge(twist,elbow,s,[0,1,0],.171,[-.218,.218]);
+    // Seat the tip hinge toward the leading edge, ahead of the overlapping coverts.
+    wingHinge(elbow,tip,s,[0,0,1],.109,[-.032,.259]);
+    for(const [p,a,b,count,startGap,endGap] of [[twist,[1.05,6.80,0],outerStart,6,.23,.15],
+      [elbow,outerStart,hinge,4,.16,.135],[tip,hinge,outerEnd,2,.135,0]]){
       const point=(f,z)=>[s*T.MathUtils.lerp(a[0],b[0],f),T.MathUtils.lerp(a[1],b[1],f),T.MathUtils.lerp(a[2],b[2],f)+z];
+      const length=b[0]-a[0];
       // A continuous tapered wing box supports the overlapping upper/lower skins.
-      const sections=[.018,.35,.984].map(f=>{
+      const sections=[startGap*.64/length,.35,1-Math.max(.016,endGap*.64/length)].map(f=>{
         const c=point(f,-.09), span=(a[0]+(b[0]-a[0])*f-1.05)/6.75;
         const depth=.21-.10*span, chord=1.13-.47*span;
         return [[-.52,0],[-.32,1],[.23,.72],[.48,.10],[.40,-.60],[-.28,-1]].map(([z,y])=>
@@ -378,7 +461,8 @@ function start(T) {
       for(let i=0;i<count;i++){
         const f=i/count,g=(i+1)/count;
         rod(p,0,point(f,-.17),point(g,.17),.026,bronze);
-        const c=point((f+g)/2,0),w=Math.abs(b[0]-a[0])/count;
+        const start=i===0?f+startGap/length:f, end=i===count-1?g-endGap/length:g;
+        const c=point((start+end)/2,0),w=(end-start)*length;
         // Separate dorsal and ventral plates leave a thin dark seam at the leading edge.
         const spanFraction=(Math.abs(c[0])-1.05)/6.75;
         const chord=1.32-.48*spanFraction, thickness=.27-.12*spanFraction;
@@ -387,15 +471,18 @@ function start(T) {
             [c[0]+s*w*.045,c[1]+side*thickness*.77,c[2]-.06,w*.96,chord*.94],
             [c[0]+s*w*.15,c[1]+side*thickness,c[2]-.08,w*.74,chord*.64]],side>0?ivory:armor);
           skin.name=side>0?'DorsalPlate':'VentralPlate';
+          if(start>f||end<g){
+            const x=c[0]+s*w*.15, y=c[1]+side*(thickness+.006);
+            const marker=box(p,2,[x,y,c[2]+.057],[Math.min(.061,w*.34),.015,chord*.155],grip);
+            marker.name='WingFoldIndex';
+          }
         }
       }
     }
-    rod(collar,0,[s*.70,6.76,-.04],[s*1.15,6.80,0],.14,dark);
-    rod(collar,1,[s*.84,6.80,-.14],[s*.84,6.80,.16],.15,bronze);
-    shell(collar,2,[[s*.90,6.76,-.03,.42,.44],[s*.96,7.07,-.08,.59,.56],
-      [s*1.11,7.29,-.19,.30,.29]],armor);
-    shell(twist,2,[[s*1.22,6.81,0,.39,.48],[s*1.34,7.05,-.06,.56,.57],
-      [s*1.56,7.23,-.16,.18,.27]],ivory);
+    shell(collar,2,[[s*.76,6.76,-.03,.29,.44],[s*.81,7.03,-.09,.38,.50],
+      [s*.94,7.20,-.18,.22,.27]],armor);
+    shell(twist,2,[[s*1.39,6.81,0,.27,.45],[s*1.49,7.04,-.065,.32,.48],
+      [s*1.58,7.19,-.16,.17,.25]],ivory);
     // Secondaries follow the humerus; longer primaries articulate at the elbow.
     // Four intermediate vanes sweep progressively between station 9 and the lateral tips.
     const featherStations=[0,1,2,3,4,5,6,7,8,9,9.2,9.4,9.6,9.8,10,11];
@@ -421,6 +508,8 @@ function start(T) {
     const foot=joint(ankle,'FootGimbal'+s,[s*.50,.29,.075]);
     const toeHinge=joint(foot,'ToeHinge'+s,[s*.50,.12,.19]);
     legs.push({s,hip,knee,ankle,foot,toeHinge});
+    bearingFace(hip,[s*.746,4.30,0],[s,0,0],.145);
+    bearingFace(knee,[s*.724,2.65,.52],[s,0,0],.155);
     for(const [p,end] of [[hip,knee],[knee,ankle]]){
       const a=p.userData.anchor,b=end.userData.anchor;
       rod(p,0,a,b,.10,silver,.073);
@@ -841,10 +930,15 @@ function start(T) {
   }
   const focusOffset=new T.Vector3(0,-.78,-.14),focus=new T.Vector3(),lastFocus=new T.Vector3();
   const cameraOffsets={front:[.17,.30,1],rear:[-.20,.40,-1],top:[0,1,.001],side:[1,.13,.19],
-    cockpit:[.20,.015,1],ankle:[2.17,.68,1.32],tail:[1.8,2.9,-3.6]};
+    cockpit:[.20,.015,1],ankle:[2.17,.68,1.32],tail:[1.8,2.9,-3.6],
+    wingRoot:[.38,.94,1.90],wingElbow:[.36,1.57,1.29],wingTip:[.32,1.23,1.36]};
+  const rightWing=wings.find(wing=>wing.s===1);
+  const wingViews={wingRoot:rightWing.shoulder,wingElbow:rightWing.elbow,wingTip:rightWing.tip};
+  const viewRotation=new T.Quaternion();
   const boundsModes=new Set(['front','rear','top','side','cockpit']);
   let usePreset=true, fitPending=true;
   function focalPoint(){
+    if(wingViews[camMode])return wingViews[camMode].getWorldPosition(focus);
     if(camMode==='tail')return tail.localToWorld(focus.set(0,0,-.94));
     if(camMode==='ankle')return legs[1].foot.localToWorld(focus.set(0,.03,.18));
     if(camMode==='arm')return selectedPod().arm.localToWorld(focus.copy(selectedPod().home).add(focusOffset));
@@ -908,6 +1002,8 @@ function start(T) {
     lastFocus.copy(focalPoint());
     const offset=v(cameraOffsets[camMode]??[selectedPod().s*4.1,1,-3.8]);
     if(camMode==='cockpit')offset.applyQuaternion(body.quaternion);
+    const joint=wingViews[camMode];
+    if(joint)offset.applyQuaternion(joint.parent.getWorldQuaternion(viewRotation));
     if(boundsModes.has(camMode))fitCamera(offset);
     else{
       orbit.maxDistance=65;
@@ -1234,7 +1330,7 @@ function start(T) {
       const breadth=Math.sqrt(level),pulse=1+.075*Math.sin(now*.009+i*1.73)+.025*Math.sin(now*.016+i);
       emitter.scale.set(breadth,breadth,level*pulse);
     });
-    if(usePreset&&(fitPending||(animating&&boundsModes.has(camMode))))placeCamera();
+    if(usePreset&&(fitPending||(animating&&(boundsModes.has(camMode)||wingViews[camMode]))))placeCamera();
     else{
       const next=focalPoint();focusDelta.subVectors(next,lastFocus);
       orbit.target.add(focusDelta);camera.position.add(focusDelta);lastFocus.copy(next);
