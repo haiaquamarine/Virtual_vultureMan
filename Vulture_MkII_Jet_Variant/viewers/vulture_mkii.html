@@ -13,6 +13,7 @@ canvas{display:block} #stage canvas{width:100%;height:100%;touch-action:none}
 #tools{position:absolute;left:20px;top:18px} button,select{font:inherit;color:inherit;background:#202d2e;border:1px solid #4c5a59;border-radius:5px;padding:7px 10px;cursor:pointer}select{max-width:100%}
 button:hover,select:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 button[aria-pressed="true"]{background:#40583e;border-color:var(--accent)}#hint{position:absolute;bottom:12px;left:20px;font-size:12px;color:#bcc9c6;pointer-events:none;background:#152022cc;padding:3px 8px;border-radius:3px}
+#scaleOption{margin-top:10px;font-size:13px;color:var(--muted)}#scaleOption:not([hidden]){display:block}
 aside{padding:0 22px 20px;background:#162022;border-left:1px solid var(--line);overflow:auto}section,details{padding:18px 0;border-bottom:1px solid var(--line)}h2{font-size:16px;margin:0 0 13px}input{accent-color:var(--accent)}input[type=range]{width:100%;height:15px;cursor:pointer;margin:4px 0 8px}
 input[type=checkbox]{height:15px;width:15px;margin:0 7px 0 0;vertical-align:-2px}.row,.reading{display:flex;align-items:center;justify-content:space-between;gap:6px}.reading{font-size:13px}.layer{display:grid;grid-template-columns:1fr 70px 34px;align-items:center;gap:6px;margin:8px 0;font-size:13px}.layer input[type=range]{margin:0}.layer output{text-align:right}output{font:12px monospace}#board{width:100%;margin-top:10px;background:var(--accent);border-color:transparent;color:#182018;font-weight:600}summary{cursor:pointer;color:var(--muted);font-size:13px}details p{font-size:13px;color:#c1cdca}#message{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);background:#162022;padding:8px 12px;text-align:center}#message:empty{display:none}
 @media(max-width:760px){header{height:52px}main{display:flex;flex-direction:column;height:auto}#stage{height:56dvh;min-height:310px}aside{overflow:visible;border-left:0;padding:0 18px 18px}header span{font-size:12px}#tools{top:10px;left:10px}}
@@ -22,7 +23,7 @@ input[type=checkbox]{height:15px;width:15px;margin:0 7px 0 0;vertical-align:-2px
 </style>
 <header><h1>Vulture <i>Mk.II</i></h1><span>Mô hình 3D tương tác</span></header>
 <main><div id="stage"><div id="tools"><select id="view" aria-label="Góc nhìn"><option value="front">Góc tổng thể</option><option value="rear">Cánh và đuôi</option><option value="cockpit">Khoang lái</option><option value="top">Nhìn từ trên</option><option value="ankle">Khớp cổ chân</option><option value="tail">Giáp lông đuôi</option><option value="arm">Hộp bắp tay</option><option value="side">Nhìn ngang</option></select> <button id="pan" aria-pressed="false" title="Đổi thao tác kéo sang dịch khung hình">Dịch khung</button> <button id="reframe" aria-label="Khôi phục góc nhìn">↺</button></div><div id="hint">Kéo để xoay · Kéo chuột phải để dịch · Cuộn hoặc chụm để thu phóng</div><div id="message" role="status">Đang dựng mô hình…</div></div>
-<aside><section><h2>Tư thế</h2><select id="pose" aria-label="Tư thế"><option value="spread">Đứng · mở cánh</option><option value="ground">Đứng · gập cánh</option><option value="vtol">Bay thẳng đứng</option><option value="cruise">Bay hành trình</option><option value="dive">Bổ nhào tăng tốc</option><option value="falcon">Lao ngang · chim cắt</option><option value="mantle">Bay nhanh · cánh gập dọc lưng</option><option value="boarding">Quỳ · mở khoang lái</option></select><button id="board">Quỳ mở khoang lái</button></section>
+<aside><section><h2>Tư thế</h2><select id="pose" aria-label="Tư thế"><option value="spread">Đứng · mở cánh</option><option value="ground">Đứng · gập cánh</option><option value="vtol">Bay thẳng đứng</option><option value="cruise">Bay hành trình</option><option value="dive">Bổ nhào tăng tốc</option><option value="falcon">Lao ngang · chim cắt</option><option value="mantle">Bay nhanh · cánh gập dọc lưng</option><option value="boarding">Quỳ · mở khoang lái</option></select><button id="board">Quỳ mở khoang lái</button><label id="scaleOption" hidden><input id="humanScale" type="checkbox">Hiện người cao 1,75 m</label></section>
 <details id="jointEditor" class="jointEditor" open><summary>Chỉnh khớp</summary>
 <label class="field">Tìm khớp <input type="search" id="jointSearch" placeholder="Ví dụ: cổ chân, đầu cánh" autocomplete="off"></label>
 <div class="jointFilters"><label class="field">Bộ phận <select id="jointGroup"></select></label>
@@ -96,10 +97,18 @@ function start(T) {
   const fade=shadowCtx.createRadialGradient(64,64,3,64,64,64);
   fade.addColorStop(0,'rgba(0,0,0,.72)');fade.addColorStop(.45,'rgba(0,0,0,.35)');fade.addColorStop(1,'transparent');
   shadowCtx.fillStyle=fade;shadowCtx.fillRect(0,0,128,128);
-  const shadow=new T.Mesh(new T.PlaneGeometry(6,3.5),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));
-  shadow.rotation.x=-Math.PI/2;shadow.position.y=-.003;scene.add(shadow);
+  const shadowMap=new T.CanvasTexture(shadowCanvas), shadowPlane=new T.PlaneGeometry(1,1);
+  function groundShadow(width,length,height){
+    const mesh=new T.Mesh(shadowPlane,new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false}));
+    mesh.rotation.x=-Math.PI/2;mesh.position.y=height;
+    mesh.scale.set(width,length,1);scene.add(mesh);
+    return mesh;
+  }
+  const shadow=groundShadow(6,3.5,-.003);
   const grid = new T.GridHelper(80,80,0x395052,0x253639);
-  grid.position.y = -.01; scene.add(grid);
+  grid.position.y = -.01;
+  grid.material.transparent=true;grid.material.opacity=.32;grid.material.depthWrite=false;
+  scene.add(grid);
   const v = a => new T.Vector3(...a);
   const origin = new T.Group(); origin.userData.anchor=[0,0,0]; scene.add(origin);
   const moving = [];
@@ -117,10 +126,12 @@ function start(T) {
   const tail=joint(tailSweep,'TailRoot',tailSweep.userData.anchor);
   const layerMeshes=[[],[],[],[]], mats=[new Map(),new Map(),new Map(),new Map()];
   const silver=0xadb5b8, dark=0x333c41, armor=0x697477, ivory=0xb4bfc0, bronze=0xa6845f;
+  const rubber=0x22292b, tread=0x394345, grip=0xb88a51;
   function material(layer,color,alpha,glow) {
     const key=[color,alpha,glow].join('/');
     if(!mats[layer].has(key)){
-      const m=new T.MeshStandardMaterial({color,metalness:glow ? .1 : .65,roughness:glow ? .35 : .41,
+      const matte=color===rubber||color===tread;
+      const m=new T.MeshStandardMaterial({color,metalness:glow ? .1 : matte ? 0 : .65,roughness:glow ? .35 : matte ? .86 : .41,
         opacity:alpha,transparent:alpha<1,depthWrite:alpha===1,side:T.DoubleSide,
         emissive:glow?color:0,emissiveIntensity:glow?2:0});
       m.userData.baseOpacity=alpha; mats[layer].set(key,m);
@@ -247,11 +258,12 @@ function start(T) {
   // Central chassis, cockpit opening and articulated access equipment.
   box(body,0,[0,4.3,0],[1.08,.45,.47],dark);
   rod(waist,0,[0,4.6,0],[0,5.72,-.03],.13,silver);
+  const doorJamb=[[.35,5.90,.73],[.45,6.18,.775],[.51,6.64,.80],[.42,6.98,.84]];
   for(const s of [-1,1]){
     rod(waist,1,[s*.22,4.7,0],[s*.32,5.68,-.08],.068,bronze);
     for(const z of [-1,1]){
       const a=[s*.48,5.70,z*.60],b=[s*.78,7,z*.88];
-      rod(waist,0,a,b,.045,silver);rod(waist,0,b,[-b[0],7,b[2]],.034,silver);
+      rod(waist,0,a,b,.041,armor);
     }
     box(waist,0,[s*.58,6.31,-.08],[.035,1.02,1.04],silver,.52);
     shell(waist,2,[[s*.43,5.53,.03,.23,.65],[s*.63,6.37,.05,.48,1.30],[s*.71,6.94,-.04,.36,1.48]],armor);
@@ -259,21 +271,42 @@ function start(T) {
     box(waist,3,[s*.38,6.05,.04],[.13,.12,.57],dark);
     box(waist,3,[s*.34,6.22,.34],[.20,.14,.045],0x34acb9,1,true);
     rod(waist,3,[s*.38,6.06,.12],[s*.38,6.25,.15],.025,silver);
-    rod(steps,2,[s*.28,5.77,.47],[s*.28,5.75,.84],.023,silver);
+    for(let i=1;i<doorJamb.length;i++){
+      const [a,b]=doorJamb.slice(i-1,i+1);
+      rod(waist,2,[s*a[0],a[1],a[2]],[s*b[0],b[1],b[2]],.047,armor);
+      rod(waist,2,[s*(a[0]-.034),a[1],a[2]+.031],[s*(b[0]-.034),b[1],b[2]+.031],.021,rubber);
+    }
+    const gripX=s*.54;
+    rod(waist,2,[gripX,6.10,.78],[gripX,6.13,.94],.027,grip);
+    rod(waist,2,[gripX,6.13,.94],[gripX,6.44,.97],.027,grip);
+    rod(waist,2,[gripX,6.44,.97],[gripX,6.48,.81],.027,grip);
+    rod(steps,2,[s*.28,5.76,.47],[s*.28,5.76,.99],.023,armor);
   }
+  rod(waist,0,[-.78,7,-.88],[.78,7,-.88],.034,armor);
+  shell(waist,2,[[0,6.91,-.03,1.44,1.62],[0,6.99,-.02,1.57,1.72],
+    [0,7.14,-.06,1.36,1.53],[0,7.19,-.11,1.10,1.32]],ivory).name='CabinRoof';
+  box(waist,2,[0,5.905,.73],[.71,.082,.15],armor).name='DoorSill';
+  rod(waist,2,[-.33,5.94,.805],[.33,5.94,.805],.018,rubber);
+  rod(hatch,2,[-.45,6.98,.88],[.45,6.98,.88],.041,dark);
   // Shingled dorsal panels close the cockpit behind the shoulder bearings.
   for(let i=0;i<3;i++){
     const y=5.86+i*.33, z=-.65-i*.095, width=.76+i*.18;
     shell(waist,2,[[0,y,z,width*.72,.16],[0,y+.18,z-.08,width,.20],
       [0,y+.32,z-.055,width*.94,.13]],i===1?armor:ivory);
   }
-  box(steps,2,[0,5.75,.66],[.66,.065,.28],silver);
-  box(steps,2,[0,5.93,.60],[.60,.065,.24],dark);
+  for(const [y,z,w,depth] of [[5.62,.89,.66,.29],[5.82,.67,.58,.24]]){
+    box(steps,2,[0,y,z],[w,.068,depth],armor).name='BoardingTread';
+    for(const dz of [-.075,0,.075])box(steps,2,[0,y+.037,z+dz],[w-.10,.015,.033],tread);
+    box(steps,2,[0,y+.01,z+depth/2],[w-.065,.029,.016],grip);
+  }
   box(waist,0,[0,5.72,-.04],[.96,.06,1.22],silver);
   box(waist,3,[0,5.85,-.15],[.47,.14,.46],dark);
   box(waist,3,[0,6.20,-.39],[.48,.8,.11],0x56463b).rotation.x=-.52;
   box(waist,3,[0,6.64,-.60],[.30,.21,.15],dark);
   rod(waist,3,[.16,5.86,-.58],[.16,6.27,-.66],.08,0x467277);
+  for(const s of [-1,1]){
+    rod(waist,3,[s*.13,6.53,-.45],[s*.095,6.02,-.18],.022,0x876e53);
+  }
   // Narrow prow and swept cheek facets pivot together on the upper hinge.
   const breastRows=[
     [0,.42,.01,.11],[-.20,.60,-.01,.40],[-.49,.54,.025,.76],
@@ -401,7 +434,9 @@ function start(T) {
       shell(hip,2,[[s*.56,3.12+.26*i,.46-.09*i,.37,.33],[s*.56,3.29+.26*i,.45-.09*i,.42,.41]],i%2?ivory:armor);
       rod(knee,1,[s*.65,2.36-.45*f,.47-.1*f],[s*.70,1.12-.24*f,.15],.03,i%2?bronze:dark);
     }
-    const pad=box(knee,2,[s*.55,2.60,.71],[.26,.22,.10],dark);pad.name="KneePad";
+    const pad=box(knee,2,[s*.55,2.60,.71],[.26,.22,.10],rubber);
+    pad.name='KneePad';
+    for(const y of [2.535,2.60,2.665])box(knee,2,[s*.55,y,.751],[.22,.03,.018],tread);
     // The fork and outer bearing stay with the tibia; the inner hub turns with the foot.
     const ax=s*.50;
     rod(knee,0,[ax-.195,.55,0],[ax+.195,.55,0],.115,dark,.115,24);
@@ -437,15 +472,27 @@ function start(T) {
     for(const [parent,point] of [[knee,lug],[ankle,heel]]){
       rod(parent,1,[point[0]-.045,point[1],point[2]],[point[0]+.045,point[1],point[2]],.049,bronze);
     }
-    const sole=shell(foot,2,[[ax,0,.12,.32,.40],[ax,.035,.12,.36,.44],
-      [ax,.071,.12,.35,.43]],dark);
+    const sole=shell(foot,2,[[ax,.025,.085,.34,.49],[ax,.054,.082,.39,.51],
+      [ax,.085,.10,.36,.46]],rubber);
+    sole.name='FootSole';
+    const treads=[];
+    for(const z of [-.106,.003,.112,.221])for(const side of [-1,1]){
+      treads.push(box(foot,2,[ax+side*.096,.018,z],[.169,.036,.082],tread));
+    }
+    shell(foot,2,[[ax,.066,-.058,.37,.20],[ax,.120,-.062,.34,.18],
+      [ax,.178,-.036,.27,.13]],dark).name='HeelCap';
     shell(foot,2,[[ax,.071,.12,.35,.43],[ax,.17,.11,.36,.41],
       [ax,.235,.085,.285,.34]],armor);
     const toe=loft([[.19,.31,.20],[.34,.33,.18],[.70,.21,.12],[1.00,.016,.035]].map(([z,w,h])=>
       [[-w/2,0,z],[w/2,0,z],[w/2,h*.65,z],[w*.31,h,z],[-w*.31,h,z],[-w/2,h*.65,z]]));
     const wedge=part(toeHinge,2,toe,[s*.50,0,0],ivory);
     wedge.name='ToeWedge';
-    legs.at(-1).contacts=[pad,sole,wedge].map(mesh=>({mesh,points:mesh.geometry.attributes.position}));
+    const patches=[
+      {meshes:[pad],center:new T.Vector3(0,0,.53),shadow:groundShadow(.61,.49,.001)},
+      {meshes:[sole,...treads],center:new T.Vector3(),shadow:groundShadow(.68,.94,.002)},
+      {meshes:[wedge],center:new T.Vector3(0,0,.43),shadow:groundShadow(.43,.83,.001)},
+    ];
+    legs.at(-1).patches=patches;
     rod(foot,1,[ax-.14,.12,.19],[ax+.14,.12,.19],.034,silver,.034,12);
     rod(toeHinge,0,[s*.50,.12,.18],[s*.50,.047,.93],.045,dark,.012);
     const arm=joint(waist,'ArmShoulder'+s,[s*.92,6.2,.28]),lower=joint(arm,'ArmElbow'+s,[s*1.34,4.85,.20]);
@@ -490,6 +537,24 @@ function start(T) {
     shell(forearm,2,[[s*1.86,1.30,.62,.10,.16],[s*1.52,3.99,.30,.25,.29],[s*1.40,4.69,.22,.34,.37]],armor);
   }
 
+  const scaleFigure=new T.Group();
+  scaleFigure.name='ScaleFigure';scaleFigure.visible=false;scaleFigure.rotation.y=-.35;
+  scene.add(scaleFigure);
+  const figureShadow=groundShadow(.72,.60,.002);
+  figureShadow.material.opacity=.78;figureShadow.visible=false;
+  const figureMaterial=new T.MeshStandardMaterial({color:0xac9374,roughness:.88});
+  function figurePart(geometry,position,scale=[1,1,1]){
+    const mesh=new T.Mesh(geometry,figureMaterial);
+    mesh.position.set(...position);mesh.scale.set(...scale);scaleFigure.add(mesh);
+  }
+  figurePart(new T.SphereGeometry(.105,14,10),[0,1.632,0],[.87,1.124,.91]);
+  figurePart(new T.CapsuleGeometry(.13,.30,5,12),[0,1.21,0],[1.32,1,.68]);
+  figurePart(new T.SphereGeometry(.14,14,10),[0,.94,0],[1.19,.71,.67]);
+  for(const side of [-1,1]){
+    figurePart(new T.CapsuleGeometry(.047,.49,4,10),[side*.196,1.08,0]);
+    figurePart(new T.CapsuleGeometry(.073,.67,5,12),[side*.094,.50,0],[1,1,.88]);
+    figurePart(cube,[side*.094,.04,.045],[.15,.08,.25]);
+  }
   // Reuse one animated display texture across the cockpit screens.
   const display=document.createElement('canvas');display.width=512;display.height=256;
   const ctx=display.getContext('2d'),tex=new T.CanvasTexture(display);tex.colorSpace=T.SRGBColorSpace;
@@ -614,7 +679,8 @@ function start(T) {
     moving.forEach(g=>g.rotation.copy(zero));
     body.rotation.x=fast?Math.PI/2:dive?2.04:hover?.15:cruise?1.22:0;
     waist.rotation.x=kneel?.44:cruise?.1:0;keel.rotation.x=kneel?.96:0;
-    hatch.rotation.x=kneel?-1.18:0;
+    // With the waist pitched forward, the opened hatch clears the doorway above the seat.
+    hatch.rotation.x=kneel?-2.16:0;
     for(const {s,collar,shoulder,elbow} of wings){
       collar.rotation.set(folded?.12:0,(folded?.27:cruise?.10:0)*s,(hover?.20:folded?.13:.06)*s);
       shoulder.rotation.set(...(folded?[.25,-1.05*s,-.45*s]:hover?[0,-.15*s,.12*s]:cruise?[-.25,-.35*s,-.08*s]:[.04,.08*s,.21*s]));
@@ -679,15 +745,19 @@ function start(T) {
   const angles=()=>moving.map(g=>g.quaternion.clone());
   let liftBlend=0,travel=0;
   const ankleWorld=new T.Vector3(),contactPoint=new T.Vector3();
+  function syncPoseControls(){
+    $('pose').value=pose;
+    $('board').textContent=pose==='boarding'?'Trở về tư thế đứng':'Quỳ mở khoang lái';
+    $('scaleOption').hidden=pose!=='boarding';
+  }
   function selectPose(name){
     stopPlayback();
     const from=angles(),old=pose;
-    pose=name;$('pose').value=name;
+    pose=name;syncPoseControls();
     configuredPose(name);const to=angles();moving.forEach((g,i)=>g.quaternion.copy(from[i]));
     transition={start:performance.now(),from,to,knobs:knobs.map(el=>el.valueAsNumber),
-      step:steps.position.z,backFold,travel,lift:elevation,air:liftBlend,trims:fineJoints.map(g=>trims.get(g))};
-    $('board').textContent=name==='boarding'?'Trở về tư thế đứng':'Quỳ mở khoang lái';
-    if(old!==name && camMode==='cockpit') frame();
+      step:steps.position.z,backFold,travel,lift:elevation,air:liftBlend,trims:fineJoints.map(g=>trims.get(g)),
+      leavingBoarding:old==='boarding'&&name!=='boarding'};
   }
   $('pose').onchange=()=>selectPose($('pose').value);
   $('board').onclick=()=>selectPose(pose==='boarding'?'spread':'boarding');
@@ -699,31 +769,28 @@ function start(T) {
       const a=transition, falcon=pose==='falcon'||pose==='mantle';
       const f=Math.min(1,(now-a.start)/(falcon?2300:1500)),t=f*f*(3-2*f),p=poses[pose];
       const landing=pose==='boarding';
-      const phase=landing?Math.min(1,f/.73):f;
-      const joints=phase*phase*(3-2*phase);
-      const tuck=Math.min(1,f/.68);
+      const smooth=T.MathUtils.smoothstep;
+      const phase=a.leavingBoarding?Math.max(0,(f-.23)/.77):f;
+      const joints=smooth(phase,0,landing?.68:1);
+      const access=landing?smooth(f,.76,1):a.leavingBoarding?smooth(f,0,.23):t;
+      const tuck=smooth(phase,0,.68);
       moving.forEach((g,i)=>{
-        const weight=(falcon||pose==='dive')&&wingJoints.has(g)?tuck*tuck*(3-2*tuck):joints;
+        const weight=g===hatch?access:(falcon||pose==='dive')&&wingJoints.has(g)?tuck:joints;
         g.quaternion.slerpQuaternions(a.from[i],a.to[i],weight);
       });
-      if(landing){
-        const door=Math.max(0,(f-.73)/.27);
-        const u=door*door*(3-2*door);
-        hatch.quaternion.slerpQuaternions(a.from[moving.indexOf(hatch)],a.to[moving.indexOf(hatch)],u);
-      }
       backFold=lerp(a.backFold,pose==='mantle'?1:0,joints);
       fineJoints.forEach((g,i)=>trims.set(g,lerp(a.trims[i],0,joints)));
       const targets=[p.fan,p.tail,p.vector,p.splay];
       setKnobs(targets.map((end,i)=>a.manual?.[i]??lerp(a.knobs[i],end,t)));
-      steps.position.z=lerp(a.step,.62+(pose==='boarding'?.30:0),t);
+      steps.position.z=lerp(a.step,.62+(landing?.30:0),access);
       travel=pose==='dive'?a.travel+8*f*f:lerp(a.travel,pose==='cruise'?-4.5:0,t);
       liftBlend=lerp(a.air,pose==='vtol'||pose==='cruise'||pose==='dive'?1:0,joints);
       elevation=lerp(a.lift,pose==='dive'?4.7:pose==='cruise'?5:pose==='vtol'?2.5:0,joints);
       if(falcon){
-        const takeoff=T.MathUtils.smoothstep(f,0,.50);
+        const takeoff=smooth(phase,0,.50);
         liftBlend=lerp(a.air,1,takeoff);
         elevation=lerp(a.lift,a.air>.999?a.lift:4.8,takeoff);
-        const sprint=a.air>.999?f:Math.max(0,2*f-1);
+        const sprint=a.air>.999?phase:Math.max(0,2*phase-1);
         travel=a.travel+14*sprint*sprint;
       }
       if(pose==='dive')elevation+=1.5*Math.sin(Math.PI*f)**2;
@@ -738,11 +805,16 @@ function start(T) {
     if(liftBlend<1){
       // Keep the lowest support on the floor even when a custom frame bends just one leg.
       supportY=Infinity;
-      for(const leg of legs)for(const {mesh,points} of leg.contacts){
-        for(let i=0;i<points.count;i++){
-          const y=contactPoint.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld).y;
-          supportY=Math.min(supportY,y);
+      for(const leg of legs)for(const patch of leg.patches){
+        let lowest=Infinity;
+        for(const mesh of patch.meshes){
+          const points=mesh.geometry.attributes.position;
+          for(let i=0;i<points.count;i++){
+            const y=contactPoint.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld).y;
+            lowest=Math.min(lowest,y);
+          }
         }
+        patch.lowest=lowest;supportY=Math.min(supportY,lowest);
       }
     }
     body.position.y=-supportY*(1-liftBlend)+elevation;
@@ -755,30 +827,108 @@ function start(T) {
       tail.rotation.x=Math.max(tail.rotation.x,minPitch);
       tail.updateMatrixWorld(true);
     }
-    shadow.material.opacity=1-.6*liftBlend;shadow.position.z=body.position.z;
+    shadow.material.opacity=.52-.35*liftBlend;shadow.position.z=body.position.z;
+    for(const leg of legs)for(const patch of leg.patches){
+      const mesh=patch.meshes[0];
+      contactPoint.copy(patch.center).applyMatrix4(mesh.matrixWorld);
+      patch.shadow.position.x=contactPoint.x;patch.shadow.position.z=contactPoint.z;
+      const contact=liftBlend<1?1-T.MathUtils.smoothstep(patch.lowest+body.position.y,.02,.35):0;
+      patch.shadow.material.opacity=.94*contact*mesh.material.opacity*Number(mesh.visible);
+    }
+    scaleFigure.visible=pose==='boarding'&&$('humanScale').checked&&liftBlend<.1;
+    scaleFigure.position.set(-1.56,0,body.position.z+2.32);
+    figureShadow.position.x=scaleFigure.position.x;figureShadow.position.z=scaleFigure.position.z;
   }
   const focusOffset=new T.Vector3(0,-.78,-.14),focus=new T.Vector3(),lastFocus=new T.Vector3();
+  const cameraOffsets={front:[.17,.30,1],rear:[-.20,.40,-1],top:[0,1,.001],side:[1,.13,.19],
+    cockpit:[.20,.015,1],ankle:[2.17,.68,1.32],tail:[1.8,2.9,-3.6]};
+  const boundsModes=new Set(['front','rear','top','side','cockpit']);
+  let usePreset=true, fitPending=true;
   function focalPoint(){
     if(camMode==='tail')return tail.localToWorld(focus.set(0,0,-.94));
-    if(camMode==='ankle')return legs[1].ankle.getWorldPosition(focus);
+    if(camMode==='ankle')return legs[1].foot.localToWorld(focus.set(0,.03,.18));
     if(camMode==='arm')return selectedPod().arm.localToWorld(focus.copy(selectedPod().home).add(focusOffset));
-    if(camMode==='cockpit')return waist.localToWorld(focus.set(0,1.78,.04));
+    if(camMode==='cockpit')return waist.localToWorld(focus.set(0,1.75,.65));
     return body.localToWorld(focus.set(0,4.35-1.55*T.MathUtils.smoothstep(body.rotation.x,1.22,Math.PI/2),0));
+  }
+  const cameraBasis=new T.Matrix4(), worldToView=new T.Matrix4(), meshToView=new T.Matrix4();
+  const viewOrigin=new T.Vector3(), worldUp=new T.Vector3(0,1,0), corner=new T.Vector3();
+  function fitCamera(offset){
+    body.updateMatrixWorld(true);
+    cameraBasis.lookAt(offset,viewOrigin,worldUp);
+    worldToView.copy(cameraBasis).transpose();
+    const slope=Math.tan(rad(camera.fov/2));
+    const height=slope*.80, width=slope*camera.aspect*.92;
+    let right=-Infinity,left=-Infinity,top=-Infinity,bottom=-Infinity;
+    let near=-Infinity,far=Infinity;
+    // Each corner imposes four perspective limits, with its own depth on the view axis.
+    function include(point){
+      right=Math.max(right,point.z+point.x/width);
+      left=Math.max(left,point.z-point.x/width);
+      top=Math.max(top,point.z+point.y/height);
+      bottom=Math.max(bottom,point.z-point.y/height);
+      near=Math.max(near,point.z);far=Math.min(far,point.z);
+    }
+    function includeMesh(mesh){
+      if(!mesh.isMesh||mesh.userData.plume)return;
+      const geometry=mesh.geometry;
+      if(geometry.boundingBox===null)geometry.computeBoundingBox();
+      const {min,max}=geometry.boundingBox;
+      meshToView.multiplyMatrices(worldToView,mesh.matrixWorld);
+      for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+        include(corner.set(x,y,z).applyMatrix4(meshToView));
+      }
+    }
+    if(camMode==='cockpit'){
+      // Frame the access opening, seat and both steps, independently of the outer silhouette.
+      meshToView.multiplyMatrices(worldToView,waist.matrixWorld);
+      for(const x of [-.67,.67])for(const y of [1.25,2.54])for(const z of [-.48,1.03]){
+        include(corner.set(x,y,z).applyMatrix4(meshToView));
+      }
+      meshToView.multiplyMatrices(worldToView,steps.matrixWorld);
+      for(const x of [-.34,.34])include(corner.set(x,-.17,.44).applyMatrix4(meshToView));
+    }else body.traverseVisible(includeMesh);
+    if(scaleFigure.visible){
+      scaleFigure.updateMatrixWorld(true);
+      scaleFigure.traverseVisible(includeMesh);
+    }
+    if(near===-Infinity){
+      orbit.target.copy(lastFocus);
+      camera.position.copy(offset.setLength(18).add(lastFocus));
+      return;
+    }
+    const x=(right-left)*width/2, y=(top-bottom)*height/2;
+    const depth=Math.max((right+left)/2,(top+bottom)/2,near+.4);
+    const targetDepth=(near+far)/2;
+    orbit.maxDistance=Math.max(65,depth-targetDepth+1);
+    orbit.target.set(x,y,targetDepth).applyMatrix4(cameraBasis);
+    camera.position.set(x,y,depth).applyMatrix4(cameraBasis);
+  }
+  function placeCamera(){
+    lastFocus.copy(focalPoint());
+    const offset=v(cameraOffsets[camMode]??[selectedPod().s*4.1,1,-3.8]);
+    if(camMode==='cockpit')offset.applyQuaternion(body.quaternion);
+    if(boundsModes.has(camMode))fitCamera(offset);
+    else{
+      orbit.maxDistance=65;
+      orbit.target.copy(lastFocus);
+      camera.position.copy(offset.multiplyScalar(Math.max(1,1.22/camera.aspect)).add(lastFocus));
+    }
   }
   function frame(){
     // Consume leftover drag inertia before placing the camera at the selected preset.
     orbit.enableDamping=false;orbit.update();orbit.enableDamping=true;
     camMode=$('view').value;
-    const offset=camMode==='tail'?[1.8,2.9,-3.6]:camMode==='ankle'?[1.87,.54,1.04]:camMode==='top'?[0,pose==='dive'||pose==='falcon'||pose==='mantle'?22.5:28,.01]:camMode==='arm'?[selectedPod().s*4.1,1,-3.8]:camMode==='front'?[4.6,9.3,21]:camMode==='rear'?[-4.9,12.3,-25.8]:camMode==='side'?(pose==='boarding'?[11,2.1,3.2]:[26,3.2,5.9]):[1.45,.59,1.78];
-    const scale=camMode==='cockpit'||camMode==='arm'||camMode==='ankle'||camMode==='tail'?1:Math.max(1,1.36/camera.aspect);
-    lastFocus.copy(focalPoint());orbit.target.copy(lastFocus);camera.position.copy(v(offset).multiplyScalar(scale).add(lastFocus));orbit.update();
+    usePreset=true;placeCamera();orbit.update();
   }
   $('view').onchange=frame;$('reframe').onclick=frame;
-  let firstSize=true;
+  orbit.addEventListener('start',()=>{usePreset=false;});
+  for(const event of ['input','change','click'])document.querySelector('aside').addEventListener(event,()=>{fitPending=true;});
   new ResizeObserver(()=>{
     const {width,height}=stage.getBoundingClientRect();
+    if(!width||!height)return;
     renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
-    if(firstSize){frame();firstSize=false;}
+    fitPending=true;
   }).observe(stage);
   // Store only the joints that define a pose. Feather angles and linkages are derived.
   const bones=[body,waist,hatch,keel,...wings.flatMap(w=>[w.collar,w.shoulder,w.elbow]),
@@ -998,8 +1148,7 @@ function start(T) {
     steps.position.z=lerp(a.step,b.step,u);travel=lerp(a.travel,b.travel,u);
     elevation=lerp(a.lift,b.lift,u);liftBlend=lerp(a.air,b.air,u);
     const mode=t<.5?a:b;
-    pose=mode.pose;$('pose').value=pose;
-    $('board').textContent=pose==='boarding'?'Trở về tư thế đứng':'Quỳ mở khoang lái';
+    pose=mode.pose;syncPoseControls();
     $('tips').checked=mode.tips;
     if($('burn').checked!==mode.burn){$('burn').checked=mode.burn;applyLayer(2);}
   }
@@ -1064,8 +1213,10 @@ function start(T) {
 
   updateRig(performance.now());frame();$('message').textContent='';
   const linkEnd=new T.Vector3(),linkAxis=new T.Vector3(),linkUp=new T.Vector3(0,1,0);
+  const focusDelta=new T.Vector3();
   let lastDisplay=-Infinity;
   renderer.setAnimationLoop(now=>{
+    const animating=transition||playback||pods.some(p=>p.action);
     updateRig(now);animatePods(now);
     for(const {ankle,from,to,sleeve,shaft} of ankleLinks){
       linkEnd.copy(to).applyQuaternion(ankle.quaternion).add(ankle.position);
@@ -1083,10 +1234,17 @@ function start(T) {
       const breadth=Math.sqrt(level),pulse=1+.075*Math.sin(now*.009+i*1.73)+.025*Math.sin(now*.016+i);
       emitter.scale.set(breadth,breadth,level*pulse);
     });
-    const next=focalPoint(),delta=next.clone().sub(lastFocus);orbit.target.add(delta);camera.position.add(delta);lastFocus.copy(next);
+    if(usePreset&&(fitPending||(animating&&boundsModes.has(camMode))))placeCamera();
+    else{
+      const next=focalPoint();focusDelta.subVectors(next,lastFocus);
+      orbit.target.add(focusDelta);camera.position.add(focusDelta);lastFocus.copy(next);
+    }
+    fitPending=false;
     if(now-lastDisplay>150){drawDisplay(now*.001);lastDisplay=now;}
     orbit.update();
     floor.visible=grid.visible=shadow.visible=camera.position.y>floor.position.y;
+    figureShadow.visible=floor.visible&&scaleFigure.visible;
+    for(const leg of legs)for(const patch of leg.patches)patch.shadow.visible=floor.visible&&patch.shadow.material.opacity>0;
     renderer.render(scene,camera);
   });
 }
