@@ -14,6 +14,7 @@
     <path d="M6 14 13 16 22 29 31 16 38 14 22 32Z" opacity=".6"/>
   </svg>VULTURE <small>Mk.II</small></div>
   <h1>Flight Simulator</h1>
+  <button id="openJournal" disabled>Nhật ký bay</button>
   <a href="../../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html" target="_blank" rel="noopener">Viewer gốc ↗</a>
 </header>
 <main>
@@ -23,9 +24,11 @@
         <option value="orbit">Xoay tự do</option>
         <option value="chase">Bám đuôi</option>
         <option value="cockpit">Buồng lái</option>
+        <option value="cinematic">Điện ảnh</option>
       </select>
       <button id="fit" disabled>↺ Căn góc nhìn</button>
     </div>
+    <div id="route"></div>
     <div class="canopy" aria-hidden="true"></div>
     <div class="compass" aria-hidden="true"><div id="tape"></div></div>
     <div class="hud" aria-label="Thông số bay giả lập">
@@ -39,14 +42,14 @@
   </section>
   <aside>
     <div class="heading"><h2>Điều khiển</h2><span id="status" role="status">Đang tải</span></div>
-    <p>Dữ liệu giả lập · Tư thế tự động</p>
+    <p id="summary">Dữ liệu giả lập · Tự ghi 10 phút đầu</p>
     <div class="readings" aria-label="Vị trí mô phỏng theo mét">
       <div><span>X · Ngang</span><b id="x">0.00</b>m</div>
       <div><span>Y · Cao</span><b id="y">0.00</b>m</div>
       <div><span>Z · Dọc</span><b id="z">0.00</b>m</div>
     </div>
     <div class="metrics"><span>Hướng 0° theo +Z</span><span>Tick <strong id="tick">0</strong></span></div>
-    <div class="heading keys"><h3>Giữ nút hoặc phím</h3><button id="mapping" disabled>Đổi phím</button></div>
+    <div class="heading keys"><h3>Điều khiển</h3><button id="touch" disabled>Cần lái</button><button id="mapping" disabled>Đổi phím</button></div>
     <fieldset id="controls" disabled aria-label="Điều khiển bay">
       <button data-key="up"><kbd>↑</kbd><span>Lên</span></button>
       <button data-key="down"><kbd>↓</kbd><span>Xuống</span></button>
@@ -57,6 +60,10 @@
       <button data-key="turnLeft"><kbd>Q</kbd><span>Xoay trái</span></button>
       <button data-key="turnRight"><kbd>E</kbd><span>Xoay phải</span></button>
     </fieldset>
+    <div id="sticks" hidden>
+      <div><div class="stick"><i></i></div>Di chuyển</div>
+      <div><div class="stick"><i></i></div>Xoay · Lên xuống</div>
+    </div>
     <button id="land" data-key="land" disabled><kbd>L</kbd><span>Hạ cánh tự động</span></button>
     <fieldset id="toolbar" disabled aria-label="Phiên mô phỏng">
       <button id="pause">Tạm dừng</button><button id="reset">Đặt lại</button>
@@ -64,12 +71,34 @@
     <p class="foot">Phím cách để tạm dừng hoặc tiếp tục</p>
   </aside>
 </main>
+<dialog id="journal" aria-labelledby="journalTitle">
+  <form method="dialog">
+    <div class="heading"><h2 id="journalTitle">Nhật ký bay</h2><button>Đóng</button></div>
+    <p>Bay qua bốn cổng vàng theo thứ tự ở độ cao 6 m rồi hạ cánh tại vòng xuất phát. Mũi tên chỉ hướng cần đi so với thân.</p>
+    <div class="stats">
+      <span>Thời gian<b id="elapsed"></b></span><span>Quãng đường<b id="travel"></b></span>
+      <span>Cao nhất<b id="peak"></b></span><span>Nhanh nhất<b id="maximum"></b></span>
+      <span>Đường bay<b id="course"></b></span><span>Tay cầm<b id="controller"></b></span>
+    </div>
+    <button type="button" id="return" hidden>Về chuyến bay đang dở</button>
+    <p id="record"></p>
+    <div class="actions">
+      <button type="button" id="watch">Phát lại</button>
+      <button type="button" id="download">Lưu JSON</button>
+      <button type="button" id="demo">Bay mẫu</button>
+      <button type="button" id="import">Mở JSON</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <p>Ứng dụng tự ghi 10 phút đầu của mỗi lần bay. Lưu trước khi đặt lại hoặc tải lại trang. Xem mẫu hoặc phát lại vẫn giữ chuyến bay đang dở.</p>
+    <div role="alert" id="notice"></div>
+  </form>
+</dialog>
 <dialog id="bindings" aria-labelledby="title">
   <form method="dialog">
     <h2 id="title">Đổi phím điều khiển</h2>
     <p id="prompt" role="status"></p>
     <div id="choices"></div>
-    <p>Phím đã dùng sẽ được hoán đổi. Cấu hình có hiệu lực đến khi tải lại trang.</p>
+    <p id="storage"></p>
     <div class="heading"><button type="button" id="defaults">Mặc định</button><button>Đóng</button></div>
   </form>
 </dialog>

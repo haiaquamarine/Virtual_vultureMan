@@ -33,8 +33,13 @@ apps/flight/
   src/hud.mjs            # thông số, thước hướng và trạng thái
   tests/
   tools/
-  # Dự kiến F5
-  src/replay.mjs
+  src/course.mjs         # biên sân, cổng và đích
+  src/landscape.mjs      # cảnh quan minh họa
+  src/controllers.mjs    # tay cầm và hai cần cảm ứng
+  src/replay.mjs         # ghi, kiểm tra và phát theo tick
+  src/journal.mjs        # thống kê và tương tác tệp
+  src/batching.mjs       # gộp mesh tĩnh
+  offline.html           # bản đóng gói từ tools/build-offline.mjs
 ```
 Trạng thái có version gồm thời gian mô phỏng, XYZ, vận tốc, hướng, mode. Đơn vị m/s/rad, +Y lên +Z trước +X phải; các vector thế giới tách khỏi local rig. Seed nhận command ngang/dọc/đứng chuẩn hóa [-1,1] -> vận tốc arcade có giảm mượt, sàn y>=0; các hằng số chỉ là tuning hư cấu. Không sử dụng số liệu lực đẩy từ đặc tả để suy ra hiệu năng thực.
 
@@ -69,9 +74,19 @@ Arcade trước: trơn tru, tương tác, deterministic, không cần mô hình 
 - [x] F1 hoàn thành phần input, đồng hồ bước cố định, adapter và cảnh 3D. Xem [báo cáo F1 và việc còn lại](F1_INTEGRATION.md).
 - [x] F2 hoàn thành lái theo hướng thân, HUD, ba camera và đổi phím trong phiên.
 - [x] F3 hoàn thành bốn chế độ bay, hạ cánh tự động, nội suy khớp và hiệu ứng.
-- [ ] F4: cảnh quan.
-- [ ] F5: replay.
-- [ ] F6: release.
+- [x] F4 hoàn thành sân tập, địa hình minh họa, bốn cổng, vùng bay hữu hạn và camera Điện ảnh.
+- [x] F5 hoàn thành replay theo tick, nhập và xuất JSON, lưu phím, tay cầm, cần cảm ứng và nhật ký thống kê.
+- [x] F6 hoàn thành tối ưu, đóng gói một tệp HTML, đo hiệu năng và [ghi giới hạn](F4_F6_RELEASE.md).
+
+### Xác minh F4–F6
+
+- [x] 33/33 kiểm thử Node.js đạt. Bản mẫu kết thúc đúng bước 1.569 ở 30/60/120 Hz giả lập.
+- [x] Thử trường hợp vượt biên, trần, hạ cánh tại sân, sai thứ tự cổng, dữ liệu nhập lỗi và giới hạn 10 phút.
+- [x] Chromium 1440×900 và 390×844 giả lập cảm ứng qua kiểm thử giao diện. Kiểm tra đổi tab, thả lệnh, xem lại và trở về phiên lái.
+- [x] [Bản HTML offline](../apps/flight/offline.html) chạy khi ngắt mạng, không tải tài nguyên HTTP(S). Viewer nền vẫn giữ nguyên mã băm.
+- [x] Đã đo hiệu năng trực tiếp bằng SwiftShader. Chưa đạt 30 FPS thực trong môi trường CPU. Xem [số liệu và việc còn lại](F4_F6_RELEASE.md).
+
+Tất cả mốc F0–F6 đã triển khai. Cần xác minh thêm trên phần cứng thật, trình duyệt khác và tay cầm vật lý.
 
 ### Xác minh F2 và F3
 

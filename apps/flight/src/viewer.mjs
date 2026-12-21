@@ -50,9 +50,18 @@ export async function loadViewer(viewport) {
   if (!document.createElement('canvas').getContext('webgl2')) {
     throw Error('Không khởi tạo được WebGL 2. Kiểm tra trình duyệt và tăng tốc đồ họa.');
   }
-  const response=await fetch(new URL('../../../'+source,import.meta.url));
-  if (!response.ok) throw Error('Không tìm thấy viewer. Hãy chạy máy chủ từ gốc repo.');
-  const {html,moduleText}=await viewerSource(await response.text());
+  const embedded=document.getElementById('offline-viewer');
+  let raw;
+  if (embedded) {
+    const compressed=Uint8Array.from(atob(embedded.textContent),c=>c.charCodeAt(0));
+    raw=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  } else {
+    const response=await fetch(new URL('../../../'+source,import.meta.url));
+    if (!response.ok) throw Error('Không tìm thấy viewer. Hãy chạy máy chủ từ gốc repo.');
+    raw=await response.text();
+  }
+  const {html,moduleText}=await viewerSource(raw);
+  if (embedded) document.querySelector('header a').href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
   // Inert controls supply only the viewer's internal pose presets, never flight input.
   const doc=new DOMParser().parseFromString(html,'text/html');
   const packed=Uint8Array.from(atob(doc.getElementById('three-bundle').textContent.trim()),c=>c.charCodeAt(0));

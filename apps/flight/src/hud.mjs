@@ -1,3 +1,4 @@
+import { navigation } from './course.mjs';
 const labels={ground:'Trên mặt đất',hover:'Bay treo',cruise:'Hành trình',landing:'Đang hạ cánh'};
 export function heading(yaw) {
   const deg=Math.round(yaw*180/Math.PI);
@@ -27,18 +28,30 @@ export function createHud() {
   }
   return clock=>{
     const {position:[x,y,z],velocity,tick,mode,yaw}=clock.state;
+    const nav=navigation(clock.state);
+    const s=clock.state;
+    const summary=clock.preview?
+      'Phát lại · '+(s.time).toFixed(1)+' / '+(clock.duration/60).toFixed(1)+' s · Nhật ký để thoát':
+      'Giả lập · '+s.path.toFixed(1)+' m · Đỉnh '+s.highest.toFixed(1)+' m';
+    if ($('summary').textContent!==summary) $('summary').textContent=summary;
+    $('controls').disabled=clock.preview;
+    $('touch').disabled=clock.preview;
+    $('mapping').disabled=clock.preview;
+    const reset=clock.preview?'Xem từ đầu':'Đặt lại';
+    if ($('reset').textContent!==reset) $('reset').textContent=reset;
+    if ($('route').textContent!==nav) $('route').textContent=nav;
     compass(yaw);
     const values=[x.toFixed(2),y.toFixed(2),z.toFixed(2),String(tick),
       Math.hypot(...velocity).toFixed(2),heading(yaw),labels[mode],y.toFixed(1)];
     nodes.forEach((node,i)=>{
       if (node.textContent!==values[i]) node.textContent=values[i];
     });
-    const status=clock.paused?'Tạm dừng':clock.suspended?'Đang chờ':'Đang chạy';
+    const status=clock.ended?'Đã phát hết':clock.paused?'Tạm dừng':clock.suspended?'Đang chờ':'Đang chạy';
     if ($('status').textContent!==status) $('status').textContent=status;
-    const banner=clock.paused||clock.suspended?status:'';
+    const banner=clock.paused||clock.suspended?status:clock.preview?'Phát lại':'';
     if ($('hudStatus').textContent!==banner) $('hudStatus').textContent=banner;
-    $('land').disabled=clock.paused||clock.suspended||mode==='ground'||mode==='landing';
-    const action=clock.paused?'Tiếp tục':'Tạm dừng';
+    $('land').disabled=clock.preview||clock.paused||clock.suspended||mode==='ground'||mode==='landing';
+    const action=clock.ended?'Phát lại':clock.paused?'Tiếp tục':'Tạm dừng';
     if ($('pause').textContent!==action) $('pause').textContent=action;
     document.body.classList.toggle('paused',clock.paused||clock.suspended);
   };

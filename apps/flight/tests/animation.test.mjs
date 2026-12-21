@@ -101,3 +101,30 @@ test('all cameras keep the same simulation and root, cockpit follows the chest',
     }
   }
 });
+
+test('batching keeps visible triangle counts and bounds across dynamic poses',async()=>{
+  const {batchStatic}=await import('../src/batching.mjs');
+  const a=setup(),b=setup();
+  const saved=batchStatic(b.rig,b.animation.dynamic);
+  assert.ok(saved>0);
+  function inspect(body) {
+    let triangles=0,meshes=0;
+    const bounds=new T.Box3();
+    body.traverseVisible(n=>{
+      if (!n.isMesh) return;
+      meshes++;
+      triangles+=(n.geometry.index?.count??n.geometry.attributes.position.count)/3;
+      bounds.union(new T.Box3().setFromObject(n,true));
+    });
+    return {triangles,meshes,bounds};
+  }
+  for (const [y,sweep] of [[0,0],[.9,0],[6,0],[6,.55],[6,1]]) {
+    const sample={position:[-3,y,5],sweep,time:3,orientation:orientation(.4)};
+    a.animation.update(sample);
+    b.animation.update(sample);
+    const before=inspect(a.rig.body),after=inspect(b.rig.body);
+    assert.equal(before.meshes-after.meshes,saved);
+    assert.equal(before.triangles,after.triangles);
+    for(const key of ['min','max']) assert.ok(before.bounds[key].distanceTo(after.bounds[key])<1e-5);
+  }
+});

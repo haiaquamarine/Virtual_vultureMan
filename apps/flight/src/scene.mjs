@@ -1,3 +1,5 @@
+import { batchStatic } from './batching.mjs';
+import { createLandscape } from './landscape.mjs';
 import { createCameras } from './cameras.mjs';
 import { createAnimation } from './animation.mjs';
 import { createRigAdapter } from './rig-adapter.mjs';
@@ -7,7 +9,9 @@ export function createScene(rig,stage) {
   const adapter=createRigAdapter(rig);
   const root=adapter.worldRoot;
   const animation=createAnimation(rig,adapter);
+  batchStatic(rig,animation.dynamic);
   const cameras=createCameras(rig,root);
+  const landscape=createLandscape(rig);
   // Draw both grid axes on the floor itself. Thin 3D line segments vanish at
   // grazing angles in the forward views, especially on small displays.
   grid.visible=false;
@@ -44,7 +48,7 @@ export function createScene(rig,stage) {
       }`
   });
   let dirty=true;
-  scene.background.set(0x203744);
+  scene.background.set(0x497480);
   scene.fog.color.copy(scene.background);
   scene.fog.density=.013;
   scene.environmentIntensity=.85;
@@ -74,6 +78,8 @@ export function createScene(rig,stage) {
   function resize() {
     const w=stage.clientWidth,h=stage.clientHeight;
     if (!w||!h) return;
+    // Bound fill cost on high-DPI screens, without changing the CSS aspect.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5,Math.sqrt(580000/(w*h))));
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
     select(cameras.mode);
@@ -89,7 +95,7 @@ export function createScene(rig,stage) {
   new ResizeObserver(resize).observe(stage);
   function render(sample) {
     const [x,y,z]=sample.position;
-    const changed=!previous || previous.yaw!==sample.yaw ||
+    const changed=!previous || sample.gate!==previous.gate || (cameras.mode==='cinematic' && sample.time!==previous.time) || previous.yaw!==sample.yaw ||
       sample.position.some((v,i)=>v!==previous.position[i]) ||
       (y>0 && sample.time!==previous.time);
     if (changed) {
@@ -100,7 +106,8 @@ export function createScene(rig,stage) {
       shadow.material.opacity=.5/(1+y);
       floor.material.uniforms.density.value=scene.fog.density=.58/Math.max(36,y+15,14/camera.aspect);
     }
-    cameras.update();
+    cameras.update(sample.time);
+    if (dirty || changed) landscape(sample,cameras.mode);
     if (dirty || changed) renderer.render(scene,camera);
     dirty=false;
   }

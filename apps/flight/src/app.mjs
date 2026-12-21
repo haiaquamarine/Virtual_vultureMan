@@ -1,5 +1,7 @@
 import { createHud } from './hud.mjs';
-import { createClock } from './clock.mjs';
+import { createSession } from './replay.mjs';
+import { bindJournal } from './journal.mjs';
+import { createControllers,firstPad } from './controllers.mjs';
 import { bindInput,createInput } from './input.mjs';
 import { loadViewer } from './viewer.mjs';
 import { createScene } from './scene.mjs';
@@ -14,6 +16,8 @@ function showError(error) {
   $('toolbar').disabled=true;
   $('view').disabled=true;
   $('mapping').disabled=true;
+  $('touch').disabled=true;
+  $('openJournal').disabled=true;
   $('land').disabled=true;
   $('fit').disabled=true;
 }
@@ -21,8 +25,10 @@ function showError(error) {
 async function start() {
   const rig=await loadViewer(stage);
   const view=createScene(rig,stage);
-  const input=createInput();
-  const clock=createClock(input.read);
+  let storage;
+  try {storage=window.localStorage;} catch {storage=null;}
+  const input=createInput(createControllers(firstPad),storage);
+  const clock=createSession(input);
   const camera=$('view');
   const canvas=rig.renderer.domElement;
   canvas.tabIndex=0;
@@ -37,6 +43,7 @@ async function start() {
     $('hint').textContent={
       orbit:'Kéo để xoay · Cuộn hoặc chụm để thu phóng',
       chase:'Bám đuôi · Xoay thân để đổi hướng',
+      cinematic:'Điện ảnh · Camera tự xoay theo thời gian bay',
       cockpit:'Buồng lái · Góc nhìn ổn định'
     }[camera.value];
     focusView();
@@ -62,7 +69,10 @@ async function start() {
   $('fit').disabled=false;
   camera.onchange=select;
   $('fit').onclick=select;
-  bindInput(input,clock,{resetView,onChange,focusView});
+  $('touch').disabled=false;
+  $('openJournal').disabled=false;
+  const sync=bindInput(input,clock,{resetView,onChange,focusView});
+  bindJournal(clock,input,{sync,focusView,select,refresh:onChange});
   canvas.addEventListener('webglcontextlost',()=>stop(Error('Mất WebGL. Hãy tải lại trang.')));
   // The timer pumps the accumulator. RAF only samples and renders.
   const timer=setInterval(()=>clock.advance(performance.now()),1000/60);

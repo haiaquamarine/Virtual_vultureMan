@@ -12,7 +12,7 @@ export function createClock(command) {
     remainder=0;
     previous=current;
   }
-  function advance(now) {
+  function advance(now,end=Infinity) {
     if (!Number.isFinite(now)) throw TypeError('Invalid time');
     if (paused || suspended) return 0;
     if (last===null) {last=now;return 0;}
@@ -22,7 +22,7 @@ export function createClock(command) {
     const due=Math.floor(remainder+epsilon);
     // Drop excess full ticks, not the fractional interpolation interval.
     remainder=Math.max(0,remainder-due);
-    const count=Math.min(due,MAX_STEPS);
+    const count=Math.min(due,MAX_STEPS,Math.max(0,end-current.tick));
     for (let i=0;i<count;i++) {
       previous=current;
       current=step(current,command(current.tick));
@@ -38,7 +38,7 @@ export function createClock(command) {
     const mix=key=>previous[key]+(current[key]-previous[key])*alpha;
     const yaw=mix('yaw');
     return {position,orientation:orientation(yaw),yaw,sweep:mix('sweep'),time:mix('time'),
-      tick:current.tick,mode:current.mode};
+      gate:current.gate,tick:current.tick,mode:current.mode};
   }
   return {advance,sample,
     get state(){return current;},

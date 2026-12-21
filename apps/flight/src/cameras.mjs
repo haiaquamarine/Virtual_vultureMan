@@ -1,4 +1,4 @@
-export const views=['orbit','chase','cockpit'];
+export const views=['orbit','chase','cockpit','cinematic'];
 
 export function createCameras(rig,root) {
   const {T,camera,orbit,waist}=rig;
@@ -15,22 +15,22 @@ export function createCameras(rig,root) {
     camera.updateProjectionMatrix();
     // In the two forward views the camera looks along +Z, so mirror the canvas
     // to keep the project's +X on screen right. Text overlays are separate.
-    rig.renderer.domElement.style.transform=orbit.enabled?'':'scaleX(-1)';
+    rig.renderer.domElement.style.transform=name==='cockpit'||name==='chase'?'scaleX(-1)':'';
     const slope=Math.tan(T.MathUtils.degToRad(camera.fov/2));
     distance=Math.max(21,14.7/(slope*camera.aspect));
     if (orbit.enabled) {
-      orbit.maxDistance=Math.max(110,distance*1.6);
+      orbit.maxDistance=Math.max(38,distance*1.15);
       orbit.enableDamping=false;
       orbit.update();
       previous.copy(root.position);
       orbit.target.copy(root.position).add(new T.Vector3(0,4,0));
-      camera.position.set(.37,.32,1).normalize().multiplyScalar(distance).add(orbit.target);
+      camera.position.set(-.78,.23,1).normalize().multiplyScalar(distance).add(orbit.target);
       orbit.update();
       orbit.enableDamping=true;
     }
     update();
   }
-  function update() {
+  function update(time=0) {
     if (mode==='orbit') {
       delta.subVectors(root.position,previous);
       orbit.target.add(delta);
@@ -39,7 +39,12 @@ export function createCameras(rig,root) {
       orbit.update();
       return;
     }
-    if (mode==='chase') {
+    if (mode==='cinematic') {
+      const angle=time*.17+.9;
+      camera.position.set(Math.sin(angle)*distance,6+distance*(.26+.1*Math.sin(angle)),Math.cos(angle)*distance).add(root.position);
+      target.copy(root.position);
+      target.y+=4;
+    } else if (mode==='chase') {
       camera.position.set(0,4+distance*.27,-distance).applyQuaternion(root.quaternion).add(root.position);
       target.set(0,4,2).applyQuaternion(root.quaternion).add(root.position);
     } else {

@@ -59,5 +59,5 @@ export function createAnimation(rig,adapter) {
       mesh.position.z+=sample.position[2];
     }
   }
-  return {update};
+  return {update,dynamic:new Set(joints.map(j=>j.node))};
 }
