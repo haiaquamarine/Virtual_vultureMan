@@ -25,8 +25,10 @@ apps/explorer/
   index.html         # prototype dữ liệu; chưa ghép Three.js
   src/inspection.mjs # hàm thuần: validate catalog, lọc, đo
   tests/            # node:test
+  src/rig-adapter.mjs # E1, đọc BodyPivot và ánh xạ các nhóm mesh
+  tools/baseline.mjs  # E1, dựng rig trong Node.js
+  tools/inventory.mjs # E1, xuất JSON và CSV
   # module dự kiến:
-  src/rig-adapter.mjs
   src/selection.mjs
   src/section.mjs
   src/explode.mjs
@@ -38,7 +40,7 @@ Adapter phân ranh model và UI: `listParts()`, `getMeshes(partId)`, `getWorldBo
 Selection resolve ancestors, bỏ floor/grid/light/plume, mesh ẩn và phần bị clip; giữ highlight riêng. Camera dùng bounds hiện hành, không phá điều khiển orbit. UI state tách khỏi pose/rig.
 Đo khoảng cách nhận 2 điểm world-space (m) trên mesh thực; trước khi raycast cập nhật matrixWorld; nếu pose hoặc explode đổi, reset phép đo hoặc lưu anchor local và tính lại rõ ràng. Clipping cần filter cả raycast và visual, dùng material riêng khi cần. Explode phải dựa trên local base transform + offset, luôn quay về đúng gốc, không tích lũy. Khi animate, xác định rõ có khóa explode hay tính offset theo pivot.
 
-## 5. Lộ trình (chỉ E0 đã khởi tạo)
+## 5. Lộ trình (đã hoàn thành E0 và E1)
 | Mốc | Việc chính | Đầu ra / điều kiện đạt |
 |---|---|---|
 | E0 | Seed độc lập; hợp đồng dữ liệu, đo khoảng cách, test | Prototype chạy HTTP và unit test xanh; chưa khai báo tích hợp |
@@ -56,17 +58,23 @@ Selection resolve ancestors, bỏ floor/grid/light/plume, mesh ẩn và phần b
 - Với mỗi output đo, ghi pose/frame, layer state, coordinate system, đơn vị, source. Chỉ gọi là số đo mô hình, không phải số đo sản phẩm chế tạo.
 
 ## 7. Cách giao việc cho Codex
-Prompt khởi động: "Đọc AGENTS.md, README và docs/DEVELOPMENT_GUIDE.md của nhánh feature/3d-model-explorer. Thực hiện E1 duy nhất: lập inventory, thống nhất stable ID và tạo rig-adapter đọc geometry hiện hành. Giữ baseline. Viết test và cập nhật tiến độ; không làm E2."
+Prompt đã dùng cho E1: "Đọc AGENTS.md, README và docs/DEVELOPMENT_GUIDE.md của nhánh feature/3d-model-explorer. Thực hiện E1 duy nhất: lập inventory, thống nhất stable ID và tạo rig-adapter đọc geometry hiện hành. Giữ baseline. Viết test và cập nhật tiến độ; không làm E2."
 Các phiên sau: "Thực hiện E2 theo tiêu chí đạt trong hướng dẫn; đọc kết quả E1 trước, không bỏ qua test."
 
 ## 8. Tiến độ
 - [x] E0: seed catalog, hàm lọc/đo, test và trang demo.
-- [ ] E1: kiểm kê và adapter (bắt đầu tại đây).
+- [x] E1: [kiểm kê và adapter đọc rig](E1_INVENTORY.md) · [CSV tọa độ](E1_NODES.csv). 251 nhóm, 882 mesh cấu tạo, 0 nhóm chưa ánh xạ, 0 ID trùng.
 - [ ] E2: tương tác 3D.
 - [ ] E3: đo và mặt cắt.
 - [ ] E4: explode/assembly.
 - [ ] E5: hướng dẫn học.
 - [ ] E6: tối ưu và đóng gói.
+
+### Xác minh E1
+
+- Chạy `node --test apps/explorer/tests/*.test.mjs` tại thư mục gốc. Cả 11 kiểm thử đạt trên Node.js 24.
+- Xuất báo cáo bằng `node apps/explorer/tools/inventory.mjs spread`. Xem [phạm vi và giới hạn](E1_INVENTORY.md#sai-khác-và-giới-hạn-còn-mở) trước khi dùng kết quả.
+- Kiểm tra logic trong Node.js đã bao phủ 8 tư thế, 11 góc camera và 4 lớp. Còn thiếu xác minh trực quan WebGL. E2–E6 chưa triển khai.
 
 ### Xác minh seed
 - Unit test: 4/4 đạt (Node.js v24 trong môi trường tạo nhánh).
