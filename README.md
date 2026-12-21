@@ -1,5 +1,7 @@
 # Vulture Mk.II — 3D Model Explorer
 
+**[Hướng dẫn sử dụng bằng tiếng Việt](docs/USER_GUIDE.md)** · [Thử xem riêng cánh phải](docs/USER_GUIDE.md#thu-nhanh) · [Lưu kết quả](docs/USER_GUIDE.md#luu) · [Gỡ rối](docs/USER_GUIDE.md#go-roi)
+
 Nhánh `feature/3d-model-explorer` dành cho công cụ khám phá cấu tạo 3D và học về mô hình: danh mục bộ phận, chọn/ẩn/cô lập, mặt cắt, tháo lắp, đo đạc. Nền chung: commit `d2be832` (viewer cải tiến).
 
 - [Hướng dẫn phát triển theo giai đoạn](docs/DEVELOPMENT_GUIDE.md)
