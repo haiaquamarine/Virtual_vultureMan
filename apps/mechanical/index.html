@@ -1,0 +1,18 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vulture · Mechanical seed</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;background:#101b21;color:#e4eaec;margin:0}main{max-width:900px;margin:auto;padding:26px}p,small{color:#a9b9c1}a{color:#9ee0cc}section{background:#1c2b33;border:1px solid #41535c;border-radius:10px;padding:18px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}label{display:block}input{display:block;width:100%;font:inherit;background:#102027;color:inherit;border:1px solid #647b85;border-radius:6px;padding:10px;margin-top:5px}canvas{width:100%;height:auto;display:block;background:#101e25;border-radius:8px;margin-top:12px}output{display:block;color:#9ee0cc;font-size:18px}
+</style><main><h1>Mechanical Design Studio</h1><p>Prototype kiểm tra hai khối AABB trừu tượng (m); không sử dụng mesh Vulture hay xác nhận va chạm thật.</p><a href="../../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html">Mở viewer nền</a><section><h2>Geometry sandbox</h2><small>Khối A tâm (0,0,0), kích thước (2,2,2). Khối B chỉnh tâm và kích thước theo ba trục; nhập XYZ phân cách bằng dấu phẩy.</small><div class="grid"><label>Tâm B<input id="center" value="2.5,0,0"></label><label>Kích thước B<input id="size" value="2,2,2"></label></div><canvas id="drawing" width="600" height="300" aria-label="Hình chiếu XY hai bounding box"></canvas><output id="result" aria-live="polite"></output><small>Hình chiếu XY; kết luận dùng cả X, Y, Z. Chồng AABB chỉ là ứng viên giao cắt.</small></section></main>
+<script type="module">
+import {fromCenterSize,compareBoxes} from './src/geometry.mjs';
+const $=id=>document.getElementById(id),ctx=$('drawing').getContext('2d'),a=fromCenterSize([0,0,0],[2,2,2]);
+const parse=s=>s.split(',').map(v=>v.trim()===''?NaN:Number(v));
+function render(){ctx.clearRect(0,0,600,300);try{const b=fromCenterSize(parse($('center').value),parse($('size').value)),r=compareBoxes(a,b);
+const minX=Math.min(a.min[0],b.min[0]),maxX=Math.max(a.max[0],b.max[0]),minY=Math.min(a.min[1],b.min[1]),maxY=Math.max(a.max[1],b.max[1]);
+const scale=Math.min(500/(maxX-minX),220/(maxY-minY),65);
+const px=x=>300+(x-(minX+maxX)/2)*scale,py=y=>150-(y-(minY+maxY)/2)*scale;
+for(const [box,color,label] of [[a,'#72bde0','A'],[b,'#f6c572','B']]){const x=px(box.min[0]),y=py(box.max[1]),w=(box.max[0]-box.min[0])*scale,h=(box.max[1]-box.min[1])*scale;ctx.fillStyle=color+'55';ctx.fillRect(x,y,w,h);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.fillStyle=color;ctx.font='16px system-ui';ctx.fillText(label,x+8,y+20);}
+const label={'separated':'Tách rời','touching-within-tolerance':'Chạm trong dung sai','overlap-candidate':'Ứng viên giao cắt'}[r.relation];
+$('result').textContent=label+' · khoảng cách giữa hai AABB '+r.boxGap.toFixed(4)+' m';}
+catch{$('result').textContent='Dữ liệu không hợp lệ: cần ba số hữu hạn, kích thước dương.';}}
+$('center').addEventListener('input',render);$('size').addEventListener('input',render);render();
+</script></html>
