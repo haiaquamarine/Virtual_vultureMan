@@ -1,0 +1,14 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vulture · Explorer seed</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;color:#dce6eb;background:#111b22;margin:0}main{max-width:900px;margin:auto;padding:28px}h1{font-size:clamp(24px,5vw,38px)}p{color:#aebfc7}a{color:#9cd3cf}section{background:#1c2b35;border:1px solid #3b515b;padding:20px;border-radius:12px;margin:16px 0}input,select{font:inherit;background:#101b23;color:inherit;border:1px solid #637b87;border-radius:6px;padding:9px;width:100%}label{display:block;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}li{padding:10px 0}output{display:block;font-size:20px;color:#a7e3dc}small{color:#aebfc7}
+</style><main><h1>3D Model Explorer</h1><p>Prototype catalog và toán đo 2 điểm; chưa liên kết với mesh 3D.</p><a href="../../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html">Mở viewer nền</a>
+<section><h2>Danh mục mẫu</h2><div class="grid"><label>Tìm bộ phận<input id="query" type="search" placeholder="VD: co chan"></label><label>Lớp<select id="layer"><option value="">Tất cả</option><option>L0</option><option>L1</option><option>L2</option><option>L3</option></select></label></div><ul id="parts"></ul></section>
+<section><h2>Đo tọa độ thử (m)</h2><small>Nhập 3 số XYZ phân cách bằng dấu phẩy.</small><div class="grid"><label>Điểm A<input id="a" value="0,0,0"></label><label>Điểm B<input id="b" value="3,4,0"></label></div><output id="distance" aria-live="polite"></output></section></main>
+<script type="module">
+import {SEED_PARTS,filterParts,measure,LAYERS} from './src/inspection.mjs';
+const $=x=>document.getElementById(x);
+function render(){const list=filterParts(SEED_PARTS,{query:$('query').value,layers:$('layer').value?[$('layer').value]:LAYERS});$('parts').replaceChildren(...list.map(p=>{const li=document.createElement('li');li.textContent=p.layer+' · '+p.label+' — '+p.description;return li;}));if(!list.length)$('parts').textContent='Không tìm thấy bộ phận.';}
+const parse=s=>s.split(',').map(v=>v.trim()===''?NaN:Number(v));
+function calc(){try{const m=measure(parse($('a').value),parse($('b').value));$('distance').textContent=m.distance.toFixed(3)+' m · ΔXYZ = '+m.delta.join(', ');}catch{$('distance').textContent='Nhập hai điểm XYZ hữu hạn hợp lệ.';}}
+$('query').addEventListener('input',render);$('layer').addEventListener('change',render);for(const id of ['a','b'])$(id).addEventListener('input',calc);render();calc();
+</script></html>

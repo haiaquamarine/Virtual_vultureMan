@@ -1,0 +1,74 @@
+# Định hướng phát triển: 3D Model Explorer
+
+## 1. Mục tiêu sản phẩm
+Xây một ứng dụng trực quan cho người học và người thiết kế muốn khám phá robot Mk.II: nhìn tổng thể, đi từ cơ cấu lớn đến bộ phận nhỏ, xem trong/ngoài, hiểu quan hệ giữa khớp và lớp, đo kích thước và ghi chú. Không biến đây thành game, CAD kỹ thuật, hay bộ mô phỏng động lực học bay.
+
+## 2. Hiện trạng và căn cứ
+Đọc trước khi làm:
+- [Đặc tả](../Vulture_MkII_Jet_Variant/VULTURE_3D_SPEC_JET_VARIANT.md): L0–L3, trục mét, bảng khớp, gợi ý explode/clipping.
+- [Hướng dẫn AI](../Vulture_MkII_Jet_Variant/AI_HTML_SIMULATION_GUIDE.md): kỹ thuật Three.js, raycaster, material isolation.
+- [Đánh giá trực quan](../Vulture_MkII_Jet_Variant/VULTURE_MKII_VISUAL_REVIEW.md).
+- [Viewer](../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html): `joint()`, `part()`, `layerMeshes`, `mats`, `applyLayer()`, `updateRig()`, `fitCamera()`. Three.js r183 được nén nhúng; `part()` đã đặt `userData.layer`, còn tên mesh không phải ID ổn định. 8 tư thế và editor khớp/keyframe đã có; không viết lại vô cớ.
+
+Đặc tả và hiện thực khác nhau (5 so với 16 lông mỗi cánh; 4 ngón so với đế dạng nêm; anchor đuôi đã thay đổi). Lấy geometry/rig hiện hành làm căn cứ đo, giữ đặc tả là ý đồ; lập bảng sai khác thay vì sửa âm thầm.
+
+## 3. UX mục tiêu
+- Viewport 3D chiếm diện tích lớn; trái: cây bộ phận, tìm kiếm/toggle lớp; phải: inspector tên, chức năng, nhóm, kích thước, trục, nguồn và chú thích.
+- Toolbar: góc nhìn, reset, chọn, đo, cắt lớp, tháo lắp; thao tác chuột/chạm dễ sử dụng.
+- Chọn từ cây và click mesh đồng bộ; highlight không được làm thay đổi material chung. Xóa chọn/hiện lại/reset rõ ràng.
+- Hướng dẫn học theo chủ đề: khung chịu lực, khớp cánh, cơ cấu chân, khoang lái. Mỗi chủ đề có camera + lớp + bộ phận và giải thích dựa trên nguồn, không bịa thông số.
+- Responsive: panel có thể thu gọn nhưng viewport còn đủ diện tích.
+
+## 4. Kiến trúc
+```
+apps/explorer/
+  index.html         # prototype dữ liệu; chưa ghép Three.js
+  src/inspection.mjs # hàm thuần: validate catalog, lọc, đo
+  tests/            # node:test
+  # module dự kiến:
+  src/rig-adapter.mjs
+  src/selection.mjs
+  src/section.mjs
+  src/explode.mjs
+  src/measurement.mjs
+  src/explorer-state.mjs
+  src/ui/
+```
+Adapter phân ranh model và UI: `listParts()`, `getMeshes(partId)`, `getWorldBounds(partId)`, `setLayerVisibility()`, `focus(partId)`. Khi đăng ký mesh, dùng ID có nghĩa, side và nhóm, không suy từ index/UUID ngẫu nhiên; schema có version, source và đơn vị. Một part có thể gồm nhiều mesh. Catalog seed chỉ là minh họa, không tự coi đã mapping thực tế.
+Selection resolve ancestors, bỏ floor/grid/light/plume, mesh ẩn và phần bị clip; giữ highlight riêng. Camera dùng bounds hiện hành, không phá điều khiển orbit. UI state tách khỏi pose/rig.
+Đo khoảng cách nhận 2 điểm world-space (m) trên mesh thực; trước khi raycast cập nhật matrixWorld; nếu pose hoặc explode đổi, reset phép đo hoặc lưu anchor local và tính lại rõ ràng. Clipping cần filter cả raycast và visual, dùng material riêng khi cần. Explode phải dựa trên local base transform + offset, luôn quay về đúng gốc, không tích lũy. Khi animate, xác định rõ có khóa explode hay tính offset theo pivot.
+
+## 5. Lộ trình (chỉ E0 đã khởi tạo)
+| Mốc | Việc chính | Đầu ra / điều kiện đạt |
+|---|---|---|
+| E0 | Seed độc lập; hợp đồng dữ liệu, đo khoảng cách, test | Prototype chạy HTTP và unit test xanh; chưa khai báo tích hợp |
+| E1 | Inventory mesh/coordinate, mapping stable ID, adapter đọc rig; giữ viewer cũ | Báo cáo số part mapped/unmapped; không duplicate ID; pose/góc/lớp baseline không đổi |
+| E2 | Cây part, tìm kiếm, chọn/raycast, focus, isolate, inspector + metadata nguồn | Chọn hai chiều; mesh ẩn không được chọn; reset khôi phục mọi layer; desktop/mobile |
+| E3 | Đo 2 điểm, mặt cắt X/Y/Z, đo kích thước bounding box | Đo hình chuẩn biết trước đúng; đơn vị m; clip đảo hướng chính xác; clear/reset |
+| E4 | Explode theo nhóm + timeline lắp ráp L0→L1→L3→L2, camera theo bước | Amount 0 khớp bản gốc; 0→1→0 lặp không drift; không lưu state sai vị trí |
+| E5 | Guided tours, ghi chú, section preset, xuất report JSON | Tua lại reproducible; ghi nguồn; kiểm thử sử dụng bàn phím và touch |
+| E6 | Tối ưu draw calls, memory, đóng gói offline/release | Đo fps device thực; console sạch; mở bản standalone offline; checklist hoàn tất |
+
+## 6. Kiểm thử và dữ liệu
+- Unit: duplicate id, layer invalid, từ khóa tiếng Việt có dấu/không dấu, số đo biết trước, nonfinite. Seed: `node --test apps/explorer/tests/*.test.mjs`.
+- Browser: 1440×900, 390×844; từng pose spread, ground, boarding, vtol và các pose còn lại; kiểm tra chọn/ẩn/zoom/resize.
+- Hồi quy: camera full cánh, khoang mở, foot contact, 8 pose, 70 điều khiển, keyframe import/export; không làm mất các tính năng baseline.
+- Với mỗi output đo, ghi pose/frame, layer state, coordinate system, đơn vị, source. Chỉ gọi là số đo mô hình, không phải số đo sản phẩm chế tạo.
+
+## 7. Cách giao việc cho Codex
+Prompt khởi động: "Đọc AGENTS.md, README và docs/DEVELOPMENT_GUIDE.md của nhánh feature/3d-model-explorer. Thực hiện E1 duy nhất: lập inventory, thống nhất stable ID và tạo rig-adapter đọc geometry hiện hành. Giữ baseline. Viết test và cập nhật tiến độ; không làm E2."
+Các phiên sau: "Thực hiện E2 theo tiêu chí đạt trong hướng dẫn; đọc kết quả E1 trước, không bỏ qua test."
+
+## 8. Tiến độ
+- [x] E0: seed catalog, hàm lọc/đo, test và trang demo.
+- [ ] E1: kiểm kê và adapter (bắt đầu tại đây).
+- [ ] E2: tương tác 3D.
+- [ ] E3: đo và mặt cắt.
+- [ ] E4: explode/assembly.
+- [ ] E5: hướng dẫn học.
+- [ ] E6: tối ưu và đóng gói.
+
+### Xác minh seed
+- Unit test: 4/4 đạt (Node.js v24 trong môi trường tạo nhánh).
+- JavaScript của HTML: đã kiểm tra cú pháp module.
+- Browser trực tiếp: chưa xác minh; môi trường test thiếu binary Chromium. Chạy smoke test giao diện trên máy local trước giai đoạn tiếp theo.
