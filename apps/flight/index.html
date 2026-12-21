@@ -1,24 +1,57 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vulture · Flight seed</title>
-<style>
-*{box-sizing:border-box}body{font:16px system-ui;color:#e2ebf5;background:#101923;margin:0}main{max-width:900px;margin:auto;padding:24px}p{color:#adbfce}a{color:#9ad3f4}canvas{width:100%;height:auto;border:1px solid #415569;border-radius:12px;display:block;background:#162634}button{font:inherit;color:inherit;background:#223647;border:1px solid #54758a;padding:12px;border-radius:6px;touch-action:none}button:focus-visible{outline:2px solid #9ad3f4}#controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}output{display:block;font-variant-numeric:tabular-nums;padding:12px 0;color:#a6dafa}
-</style><main><h1>Flight Simulator · Seed</h1><p>Sandbox arcade 2D nhìn cạnh, điều khiển XYZ trừu tượng; chưa ghép Vulture 3D. Các giá trị là tham số thử nghiệm.</p><a href="../../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html">Mở viewer nền</a><p>Giữ nút hoặc phím mũi tên (tiến/độ cao), A/D (ngang). Space tạm dừng.</p><canvas id="view" width="720" height="360" aria-label="Biểu đồ vị trí mô phỏng, nhìn cạnh"></canvas><output id="hud"></output><div id="controls"><button data-key="a">Trái (A)</button><button data-key="arrowup">Lên ↑</button><button data-key="d">Phải (D)</button><button data-key="arrowdown">Xuống ↓</button><button data-key="arrowleft">Lùi ←</button><button data-key="arrowright">Tiến →</button><button id="pause">Tạm dừng</button><button id="reset">Đặt lại</button></div></main>
-<script type="module">
-import {DT,initialState,step} from './src/flight-state.mjs';
-const $=id=>document.getElementById(id),ctx=$('view').getContext('2d'),keys=new Set();
-const allowed=['a','d','arrowup','arrowdown','arrowleft','arrowright'];
-let state=initialState(),paused=false,last=null,acc=0;
-function toggle(){paused=!paused;keys.clear();acc=0;last=null;$('pause').textContent=paused?'Tiếp tục':'Tạm dừng';}
-$('pause').onclick=toggle;$('reset').onclick=()=>{state=initialState();keys.clear();acc=0;last=null;};
-addEventListener('keydown',e=>{if(allowed.includes(e.key.toLowerCase())||e.code==='Space'){if(e.target instanceof HTMLButtonElement&&e.code==='Space')return;e.preventDefault();if(e.code==='Space'){if(!e.repeat)toggle();}else keys.add(e.key.toLowerCase());}});
-addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-addEventListener('blur',()=>{keys.clear();last=null;acc=0;});
-document.addEventListener('visibilitychange',()=>{keys.clear();last=null;acc=0;});
-document.querySelectorAll('[data-key]').forEach(b=>{const key=b.dataset.key;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);});
-const command=()=>[Number(keys.has('d'))-Number(keys.has('a')),Number(keys.has('arrowup'))-Number(keys.has('arrowdown')),Number(keys.has('arrowright'))-Number(keys.has('arrowleft'))];
-function draw(){const [x,y,z]=state.position;ctx.clearRect(0,0,720,360);ctx.strokeStyle='#415569';const scale=Math.min(25,270/Math.max(10,y));let ground=310;for(let i=0;i<720;i+=60){ctx.beginPath();ctx.moveTo(i,40);ctx.lineTo(i,ground);ctx.stroke();}
-ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(720,ground);ctx.stroke();
-const screenX=360+Math.tanh(z/15)*320,screenY=ground-y*scale;ctx.fillStyle='#9ad3f4';ctx.beginPath();ctx.arc(screenX,screenY-8,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e2ebf5';ctx.font='14px system-ui';ctx.fillText('Độ cao '+y.toFixed(2)+' m',14,24);
-$('hud').textContent='XYZ: '+[x,y,z].map(v=>v.toFixed(2)).join(' / ')+' m · tốc độ '+Math.hypot(...state.velocity).toFixed(2)+' m/s · tick '+state.tick+(paused?' · PAUSE':'');}
-function frame(t){if(last!==null&&!paused&&!document.hidden){acc+=Math.min((t-last)/1000,.1);while(acc>=DT){state=step(state,command());acc-=DT;}}last=t;draw();requestAnimationFrame(frame);}
-requestAnimationFrame(frame);
-</script></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c171f">
+<title>Vulture Mk.II · Flight Simulator</title>
+<link rel="stylesheet" href="./flight.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 44 32" width="40" fill="currentColor">
+    <path d="M0 2 17 7 22 16 27 7 44 2 38 10 30 12 22 26 14 12 6 10Z"/>
+    <path d="M6 14 13 16 22 29 31 16 38 14 22 32Z" opacity=".6"/>
+  </svg>VULTURE <small>Mk.II</small></div>
+  <h1>Flight Simulator</h1>
+  <a href="../../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html" target="_blank" rel="noopener">Viewer gốc ↗</a>
+</header>
+<main>
+  <section id="stage" aria-label="Không gian 3D">
+    <div class="top">
+      <select id="pose" aria-label="Tư thế thử nghiệm" disabled>
+        <option value="spread">Đứng · mở cánh</option>
+        <option value="ground">Đứng · gập cánh</option>
+        <option value="vtol">Bay thẳng đứng</option>
+        <option value="cruise">Bay hành trình</option>
+        <option value="boarding">Quỳ · mở khoang</option>
+      </select>
+      <button id="fit" disabled>↺ Căn góc nhìn</button>
+    </div>
+    <div id="message" role="status">Đang tải mô hình Mk.II…</div>
+    <div class="hint">Kéo để xoay · Cuộn hoặc chụm để thu phóng</div>
+  </section>
+  <aside>
+    <div class="heading"><h2>Bay thử 3D</h2><span id="status" role="status">Đang tải</span></div>
+    <p>Mô phỏng arcade · Tư thế chọn thủ công</p>
+    <div class="readings" aria-label="Vị trí mô phỏng theo mét">
+      <div><span>X · Ngang</span><b id="x">0.00</b>m</div>
+      <div><span>Y · Cao</span><b id="y">0.00</b>m</div>
+      <div><span>Z · Dọc</span><b id="z">0.00</b>m</div>
+    </div>
+    <div class="metrics"><span>Tốc độ <strong id="speed">0.00</strong> m/s</span><span>Tick <strong id="tick">0</strong></span></div>
+    <h3>Giữ nút hoặc phím</h3>
+    <fieldset id="controls" disabled aria-label="Điều khiển XYZ">
+      <button data-key="a"><kbd>A</kbd>Trái</button><button data-key="d"><kbd>D</kbd>Phải</button>
+      <button data-key="arrowup"><kbd>↑</kbd>Lên</button><button data-key="arrowdown"><kbd>↓</kbd>Xuống</button>
+      <button data-key="arrowleft"><kbd>←</kbd>Lùi</button><button data-key="arrowright"><kbd>→</kbd>Tiến</button>
+    </fieldset>
+    <fieldset id="toolbar" disabled aria-label="Phiên mô phỏng">
+      <button id="pause">Tạm dừng</button><button id="reset">Đặt lại</button>
+    </fieldset>
+    <p class="foot">Phím cách để tạm dừng hoặc tiếp tục</p>
+  </aside>
+</main>
+<script type="module" src="./src/app.mjs"></script>
+</body>
+</html>

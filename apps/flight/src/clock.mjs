@@ -1,0 +1,48 @@
+import { DT, initialState, step } from './flight-state.mjs';
+
+export const MAX_STEPS=6;
+const tickMs=1000*DT;
+const epsilon=1e-9; // In ticks, only for floating point error at exact boundaries.
+
+export function createClock(command) {
+  let current=initialState(),previous=current;
+  let last=null,remainder=0,paused=false,suspended=false;
+  function discard() {
+    last=null;
+    remainder=0;
+    previous=current;
+  }
+  function advance(now) {
+    if (!Number.isFinite(now)) throw TypeError('Invalid time');
+    if (paused || suspended) return 0;
+    if (last===null) {last=now;return 0;}
+    if (now<=last) return 0;
+    remainder+=(now-last)/tickMs;
+    last=now;
+    const due=Math.floor(remainder+epsilon);
+    // Drop excess full ticks, not the fractional interpolation interval.
+    remainder=Math.max(0,remainder-due);
+    const count=Math.min(due,MAX_STEPS);
+    for (let i=0;i<count;i++) {
+      previous=current;
+      current=step(current,command(current.tick));
+    }
+    return count;
+  }
+  // Read-only, at most one tick behind. Never extrapolate or advance on render.
+  function sample(now) {
+    if (!Number.isFinite(now)) throw TypeError('Invalid time');
+    const elapsed=last===null?0:Math.max(0,now-last)/tickMs;
+    const alpha=Math.min(1,remainder+elapsed);
+    const position=previous.position.map((v,i)=>v+(current.position[i]-v)*alpha);
+    return {position,orientation:current.orientation,tick:current.tick};
+  }
+  return {advance,sample,
+    get state(){return current;},
+    get paused(){return paused;},
+    get suspended(){return suspended;},
+    setPaused(value){paused=Boolean(value);discard();},
+    setSuspended(value){suspended=Boolean(value);discard();},
+    reset(){current=initialState();paused=false;discard();}
+  };
+}

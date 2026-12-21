@@ -19,14 +19,18 @@ Biến Vulture Mk.II từ viewer đổi pose tại chỗ thành trình mô phỏ
 ## 4. Kiến trúc dự kiến
 ```
 apps/flight/
-  index.html             # sandbox 2D test core
-  src/flight-state.mjs   # step thuần + input validation + tick
+  index.html             # trang thử 3D
+  flight.css
+  src/app.mjs            # khởi động, lịch cập nhật và vòng vẽ
+  src/flight-state.mjs   # step thuần, trạng thái bất biến có version
+  src/input.mjs          # bàn phím, nút giữ và vòng đời tab
+  src/clock.mjs          # bước cố định và lấy mẫu nội suy
+  src/viewer.mjs         # nạp phần dựng hình đã kiểm tra từ viewer nền
+  src/rig-adapter.mjs    # worldRoot và tư thế cục bộ
+  src/scene.mjs          # cảnh 3D và góc nhìn kiểm tra
   tests/
-  # F1 trở đi:
-  src/input.mjs
-  src/clock.mjs
-  src/rig-adapter.mjs
-  src/scene.mjs
+  tools/
+  # Dự kiến từ F2 trở đi
   src/cameras.mjs
   src/hud.mjs
   src/replay.mjs
@@ -56,19 +60,23 @@ Arcade trước: trơn tru, tương tác, deterministic, không cần mô hình 
 - Browser 1440×900, 390×844, WebGL console; điều khiển camera không chặn input ứng dụng; cảnh báo khi WebGL không khởi tạo.
 - Replay ghi version + tick + input, benchmark ghi thiết bị, không bịa fps.
 
-## 8. Prompt cho Codex
+## 8. Prompt cho Codex đã dùng cho F1
 "Đọc AGENTS.md và docs/DEVELOPMENT_GUIDE.md nhánh feature/flight-simulator. Thực hiện riêng F1: thiết kế input/clock fixed-step, tạo adapter gắn worldRoot vào rig hiện có, không sửa viewer baseline. Kiểm thử state, transform và báo cáo các vấn đề F2 còn lại. Đây là sandbox bay arcade phi tác chiến, không phải mô phỏng vật lý thật."
 
 ## 9. Tiến độ
 - [x] F0: core kinematics arcade + tests + demo 2D.
-- [ ] F1: input/clock/adapter/scene 3D.
+- [x] F1 hoàn thành phần input, đồng hồ bước cố định, adapter và cảnh 3D. Xem [báo cáo F1 và việc còn lại](F1_INTEGRATION.md).
 - [ ] F2: bay và camera.
 - [ ] F3: chuyển mode/rig.
 - [ ] F4: cảnh quan.
 - [ ] F5: replay.
 - [ ] F6: release.
 
-### Xác minh seed
-- Unit test: 4/4 đạt (Node.js v24 trong môi trường tạo nhánh).
-- JavaScript của HTML: đã kiểm tra cú pháp module.
-- Browser trực tiếp: chưa xác minh; môi trường test thiếu binary Chromium. Chạy smoke test giao diện trên máy local trước giai đoạn tiếp theo.
+### Xác minh F1
+
+- [x] 14/14 kiểm thử Node.js đạt, gồm 4 kiểm thử F0. Trạng thái và quỹ đạo nhất quán ở 30/60/120 Hz giả lập.
+- [x] Đối chiếu năm tư thế với viewer, kiểm tra 100 khớp, dịch chuyển duy nhất qua `worldRoot`, hướng và đặt lại.
+- [x] Chromium 1440×900 và 390×844 giả lập cảm ứng đạt. Đã thử mất focus, tạm dừng, giả lập tab ẩn 5 giây, thay đổi kích thước và thiếu WebGL 2.
+- [x] Giữ nguyên viewer nền. Ghi nhận giới hạn F1 và đầu việc F2 trong [báo cáo tích hợp](F1_INTEGRATION.md).
+
+Chưa đo hiệu năng trên thiết bị thật. Replay và benchmark thuộc các mốc sau.
