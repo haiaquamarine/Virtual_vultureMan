@@ -11,8 +11,8 @@ test('positive vertical moves up and descent stops at ground',()=>{
  const down=advance(up,[0,-1,0],300);assert.equal(down.position[1],0);assert.equal(down.velocity[1],0);
 });
 test('input saturation and normalized diagonal',()=>{
- const a=advance(initialState(),[200,0,200],120);
- const b=advance(initialState(),[1,0,1],120);
+ const a=advance(initialState(),[200,1,200],120);
+ const b=advance(initialState(),[1,1,1],120);
  assert.deepEqual(a,b);assert.ok(Math.hypot(...a.velocity)<=5);
 });
 test('reject invalid state/command/time',()=>{

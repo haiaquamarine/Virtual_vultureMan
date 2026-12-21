@@ -19,39 +19,60 @@
 <main>
   <section id="stage" aria-label="Không gian 3D">
     <div class="top">
-      <select id="pose" aria-label="Tư thế thử nghiệm" disabled>
-        <option value="spread">Đứng · mở cánh</option>
-        <option value="ground">Đứng · gập cánh</option>
-        <option value="vtol">Bay thẳng đứng</option>
-        <option value="cruise">Bay hành trình</option>
-        <option value="boarding">Quỳ · mở khoang</option>
+      <select id="view" aria-label="Góc nhìn" disabled>
+        <option value="orbit">Xoay tự do</option>
+        <option value="chase">Bám đuôi</option>
+        <option value="cockpit">Buồng lái</option>
       </select>
       <button id="fit" disabled>↺ Căn góc nhìn</button>
     </div>
+    <div class="canopy" aria-hidden="true"></div>
+    <div class="compass" aria-hidden="true"><div id="tape"></div></div>
+    <div class="hud" aria-label="Thông số bay giả lập">
+      <div><small>Tốc độ</small><strong id="speed">0.00</strong> m/s</div>
+      <div class="mode"><small id="heading">000°</small><strong id="mode">Trên mặt đất</strong></div>
+      <div><small>Độ cao</small><strong id="altitude">0.0</strong> m</div>
+    </div>
+    <div id="hudStatus"></div>
     <div id="message" role="status">Đang tải mô hình Mk.II…</div>
-    <div class="hint">Kéo để xoay · Cuộn hoặc chụm để thu phóng</div>
+    <div id="hint" class="hint">Kéo để xoay · Cuộn hoặc chụm để thu phóng</div>
   </section>
   <aside>
-    <div class="heading"><h2>Bay thử 3D</h2><span id="status" role="status">Đang tải</span></div>
-    <p>Mô phỏng arcade · Tư thế chọn thủ công</p>
+    <div class="heading"><h2>Điều khiển</h2><span id="status" role="status">Đang tải</span></div>
+    <p>Dữ liệu giả lập · Tư thế tự động</p>
     <div class="readings" aria-label="Vị trí mô phỏng theo mét">
       <div><span>X · Ngang</span><b id="x">0.00</b>m</div>
       <div><span>Y · Cao</span><b id="y">0.00</b>m</div>
       <div><span>Z · Dọc</span><b id="z">0.00</b>m</div>
     </div>
-    <div class="metrics"><span>Tốc độ <strong id="speed">0.00</strong> m/s</span><span>Tick <strong id="tick">0</strong></span></div>
-    <h3>Giữ nút hoặc phím</h3>
-    <fieldset id="controls" disabled aria-label="Điều khiển XYZ">
-      <button data-key="a"><kbd>A</kbd>Trái</button><button data-key="d"><kbd>D</kbd>Phải</button>
-      <button data-key="arrowup"><kbd>↑</kbd>Lên</button><button data-key="arrowdown"><kbd>↓</kbd>Xuống</button>
-      <button data-key="arrowleft"><kbd>←</kbd>Lùi</button><button data-key="arrowright"><kbd>→</kbd>Tiến</button>
+    <div class="metrics"><span>Hướng 0° theo +Z</span><span>Tick <strong id="tick">0</strong></span></div>
+    <div class="heading keys"><h3>Giữ nút hoặc phím</h3><button id="mapping" disabled>Đổi phím</button></div>
+    <fieldset id="controls" disabled aria-label="Điều khiển bay">
+      <button data-key="up"><kbd>↑</kbd><span>Lên</span></button>
+      <button data-key="down"><kbd>↓</kbd><span>Xuống</span></button>
+      <button data-key="forward"><kbd>W</kbd><span>Tiến</span></button>
+      <button data-key="back"><kbd>S</kbd><span>Lùi</span></button>
+      <button data-key="left"><kbd>A</kbd><span>Trái</span></button>
+      <button data-key="right"><kbd>D</kbd><span>Phải</span></button>
+      <button data-key="turnLeft"><kbd>Q</kbd><span>Xoay trái</span></button>
+      <button data-key="turnRight"><kbd>E</kbd><span>Xoay phải</span></button>
     </fieldset>
+    <button id="land" data-key="land" disabled><kbd>L</kbd><span>Hạ cánh tự động</span></button>
     <fieldset id="toolbar" disabled aria-label="Phiên mô phỏng">
       <button id="pause">Tạm dừng</button><button id="reset">Đặt lại</button>
     </fieldset>
     <p class="foot">Phím cách để tạm dừng hoặc tiếp tục</p>
   </aside>
 </main>
+<dialog id="bindings" aria-labelledby="title">
+  <form method="dialog">
+    <h2 id="title">Đổi phím điều khiển</h2>
+    <p id="prompt" role="status"></p>
+    <div id="choices"></div>
+    <p>Phím đã dùng sẽ được hoán đổi. Cấu hình có hiệu lực đến khi tải lại trang.</p>
+    <div class="heading"><button type="button" id="defaults">Mặc định</button><button>Đóng</button></div>
+  </form>
+</dialog>
 <script type="module" src="./src/app.mjs"></script>
 </body>
 </html>

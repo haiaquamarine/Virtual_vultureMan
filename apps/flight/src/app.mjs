@@ -1,3 +1,4 @@
+import { createHud } from './hud.mjs';
 import { createClock } from './clock.mjs';
 import { bindInput,createInput } from './input.mjs';
 import { loadViewer } from './viewer.mjs';
@@ -11,7 +12,9 @@ function showError(error) {
   $('status').textContent='Chưa sẵn sàng';
   $('controls').disabled=true;
   $('toolbar').disabled=true;
-  $('pose').disabled=true;
+  $('view').disabled=true;
+  $('mapping').disabled=true;
+  $('land').disabled=true;
   $('fit').disabled=true;
 }
 
@@ -20,23 +23,31 @@ async function start() {
   const view=createScene(rig,stage);
   const input=createInput();
   const clock=createClock(input.read);
-  const pose=$('pose');
+  const camera=$('view');
   const canvas=rig.renderer.domElement;
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label','Vulture Mk.II · Kéo để xoay, cuộn hoặc chụm để thu phóng');
-  const elements=['x','y','z'].map($);
+  const hud=createHud();
+  const focusView=()=>canvas.focus({preventScroll:true});
   let stopped=false;
-
+  function select() {
+    stage.dataset.view=camera.value;
+    view.select(camera.value);
+    $('fit').hidden=camera.value!=='orbit';
+    $('hint').textContent={
+      orbit:'Kéo để xoay · Cuộn hoặc chụm để thu phóng',
+      chase:'Bám đuôi · Xoay thân để đổi hướng',
+      cockpit:'Buồng lái · Góc nhìn ổn định'
+    }[camera.value];
+    focusView();
+  }
   function resetView() {
-    pose.value='spread';
+    camera.value='orbit';
     view.reset();
-    canvas.focus({preventScroll:true});
+    select();
   }
   function onChange() {
-    if (stopped) return;
-    $('pause').textContent=clock.paused?'Tiếp tục':'Tạm dừng';
-    $('status').textContent=clock.paused?'Tạm dừng':clock.suspended?'Chờ quay lại':'Đang chạy';
-    document.body.classList.toggle('paused',clock.paused||clock.suspended);
+    if (!stopped) hud(clock);
   }
   function stop(error) {
     stopped=true;
@@ -46,11 +57,12 @@ async function start() {
   }
   $('controls').disabled=false;
   $('toolbar').disabled=false;
-  pose.disabled=false;
+  camera.disabled=false;
+  $('mapping').disabled=false;
   $('fit').disabled=false;
-  pose.onchange=()=>{view.setPose(pose.value);canvas.focus({preventScroll:true});};
-  $('fit').onclick=()=>{view.fit();canvas.focus({preventScroll:true});};
-  bindInput(input,clock,{resetView,onChange});
+  camera.onchange=select;
+  $('fit').onclick=select;
+  bindInput(input,clock,{resetView,onChange,focusView});
   canvas.addEventListener('webglcontextlost',()=>stop(Error('Mất WebGL. Hãy tải lại trang.')));
   // The timer pumps the accumulator. RAF only samples and renders.
   const timer=setInterval(()=>clock.advance(performance.now()),1000/60);
@@ -60,11 +72,8 @@ async function start() {
     const sample=clock.sample(now);
     try {view.render(sample);} catch (error) {stop(error);return;}
     if (sample.tick!==lastTick) {
-      const state=clock.state;
-      lastTick=state.tick;
-      $('tick').textContent=state.tick;
-      elements.forEach((el,i)=>{el.textContent=state.position[i].toFixed(2);});
-      $('speed').textContent=Math.hypot(...state.velocity).toFixed(2);
+      lastTick=sample.tick;
+      hud(clock);
     }
     message.hidden=true;
     requestAnimationFrame(frame);

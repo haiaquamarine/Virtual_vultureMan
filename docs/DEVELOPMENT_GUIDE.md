@@ -27,12 +27,13 @@ apps/flight/
   src/clock.mjs          # bước cố định và lấy mẫu nội suy
   src/viewer.mjs         # nạp phần dựng hình đã kiểm tra từ viewer nền
   src/rig-adapter.mjs    # worldRoot và tư thế cục bộ
-  src/scene.mjs          # cảnh 3D và góc nhìn kiểm tra
+  src/animation.mjs      # nội suy khớp, liên kết cổ chân, hiệu ứng
+  src/scene.mjs          # cảnh 3D, lưới sàn và vòng vẽ
+  src/cameras.mjs        # xoay tự do, bám đuôi và buồng lái
+  src/hud.mjs            # thông số, thước hướng và trạng thái
   tests/
   tools/
-  # Dự kiến từ F2 trở đi
-  src/cameras.mjs
-  src/hud.mjs
+  # Dự kiến F5
   src/replay.mjs
 ```
 Trạng thái có version gồm thời gian mô phỏng, XYZ, vận tốc, hướng, mode. Đơn vị m/s/rad, +Y lên +Z trước +X phải; các vector thế giới tách khỏi local rig. Seed nhận command ngang/dọc/đứng chuẩn hóa [-1,1] -> vận tốc arcade có giảm mượt, sàn y>=0; các hằng số chỉ là tuning hư cấu. Không sử dụng số liệu lực đẩy từ đặc tả để suy ra hiệu năng thực.
@@ -66,11 +67,21 @@ Arcade trước: trơn tru, tương tác, deterministic, không cần mô hình 
 ## 9. Tiến độ
 - [x] F0: core kinematics arcade + tests + demo 2D.
 - [x] F1 hoàn thành phần input, đồng hồ bước cố định, adapter và cảnh 3D. Xem [báo cáo F1 và việc còn lại](F1_INTEGRATION.md).
-- [ ] F2: bay và camera.
-- [ ] F3: chuyển mode/rig.
+- [x] F2 hoàn thành lái theo hướng thân, HUD, ba camera và đổi phím trong phiên.
+- [x] F3 hoàn thành bốn chế độ bay, hạ cánh tự động, nội suy khớp và hiệu ứng.
 - [ ] F4: cảnh quan.
 - [ ] F5: replay.
 - [ ] F6: release.
+
+### Xác minh F2 và F3
+
+- [x] 23/23 kiểm thử Node.js đạt, gồm kiểm tra chuỗi bay 600 bước ở 30/60/120 Hz giả lập.
+- [x] Kiểm tra đổi camera khi đang tạm dừng, ánh xạ phím, hủy hạ cánh và đặt lại.
+- [x] Kiểm tra 81 mẫu hình học sát nền và 100 khớp trong 440 bước bay. Vị trí thế giới chỉ áp dụng một lần.
+- [x] Chromium 1440×900 và 390×844 giả lập cảm ứng đạt, gồm kiểm tra gián đoạn và cảnh báo WebGL 2.
+- [x] Đối chiếu viewer nền và ghi [kết quả, giả định cùng các vấn đề chưa giải quyết](F2_F3_INTEGRATION.md).
+
+Giai đoạn chưa hoàn thành tiếp theo là F4. Xem [README](../README.md) để chạy thử bản hiện tại.
 
 ### Xác minh F1
 

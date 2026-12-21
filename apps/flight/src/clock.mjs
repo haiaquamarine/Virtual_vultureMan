@@ -1,4 +1,4 @@
-import { DT, initialState, step } from './flight-state.mjs';
+import { DT, initialState, orientation, step } from './flight-state.mjs';
 
 export const MAX_STEPS=6;
 const tickMs=1000*DT;
@@ -35,7 +35,10 @@ export function createClock(command) {
     const elapsed=last===null?0:Math.max(0,now-last)/tickMs;
     const alpha=Math.min(1,remainder+elapsed);
     const position=previous.position.map((v,i)=>v+(current.position[i]-v)*alpha);
-    return {position,orientation:current.orientation,tick:current.tick};
+    const mix=key=>previous[key]+(current[key]-previous[key])*alpha;
+    const yaw=mix('yaw');
+    return {position,orientation:orientation(yaw),yaw,sweep:mix('sweep'),time:mix('time'),
+      tick:current.tick,mode:current.mode};
   }
   return {advance,sample,
     get state(){return current;},

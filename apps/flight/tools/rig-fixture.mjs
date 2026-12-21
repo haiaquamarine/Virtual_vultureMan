@@ -59,7 +59,7 @@ function makeHost() {
 }
 
 class Renderer {
-  domElement = {setAttribute:noop};
+  domElement = {setAttribute:noop,style:{}};
   setPixelRatio() {}
   setSize() {}
   setAnimationLoop(callback) { this.tick=callback; }

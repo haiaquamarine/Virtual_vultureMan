@@ -44,13 +44,13 @@ test('interpolation is read-only, bounded and never integrates another step',()=
   assert.equal(c.state.position[0],0);
   assert.throws(()=>{state.velocity[1]=99;});
   assert.throws(()=>{state.orientation[3]=0;});
-  assert.throws(()=>step({...state,version:2}));
+  assert.throws(()=>step({...state,version:1}));
   assert.throws(()=>step(state,Array(3)));
 });
 
 test('pause, hidden tab for 5 s, focus return and reset discard fractional ticks',()=>{
   const input=createInput(),c=createClock(input.read);
-  input.down('key','arrowup');
+  input.down('key','up');
   c.advance(0);c.advance(30);
   const before=c.state;
   input.clear();c.setSuspended(true);
@@ -71,14 +71,14 @@ test('pause, hidden tab for 5 s, focus return and reset discard fractional ticks
 
 test('keyboard and multiple pointer sources release independently',()=>{
   const input=createInput();
-  input.down('KeyD','d');input.down(12,'d');input.down(18,'arrowup');input.down(21,'arrowright');
-  assert.deepEqual(input.read(),[1,1,1]);
+  input.down('KeyD','right');input.down(12,'right');input.down(18,'up');input.down(21,'forward');
+  assert.deepEqual(input.read(),[1,1,1,0,0]);
   input.up('KeyD');
-  assert.deepEqual(input.read(),[1,1,1]);
-  input.down('KeyA','a');input.down('ArrowDown','arrowdown');
-  assert.deepEqual(input.read(),[0,0,1]);
+  assert.deepEqual(input.read(),[1,1,1,0,0]);
+  input.down('KeyA','left');input.down('ArrowDown','down');
+  assert.deepEqual(input.read(),[0,0,1,0,0]);
   input.up(12);input.up(21);
-  assert.deepEqual(input.read(),[-1,0,0]);
+  assert.deepEqual(input.read(),[-1,0,0,0,0]);
   input.clear();
-  assert.deepEqual(input.read(),[0,0,0]);
+  assert.deepEqual(input.read(),[0,0,0,0,0]);
 });

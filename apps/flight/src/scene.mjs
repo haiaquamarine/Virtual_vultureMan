@@ -1,23 +1,54 @@
+import { createCameras } from './cameras.mjs';
+import { createAnimation } from './animation.mjs';
 import { createRigAdapter } from './rig-adapter.mjs';
 
 export function createScene(rig,stage) {
-  const {T,scene,renderer,camera,orbit,grid,floor,shadow,contacts}=rig;
+  const {T,scene,renderer,camera,orbit,grid,floor,shadow}=rig;
   const adapter=createRigAdapter(rig);
   const root=adapter.worldRoot;
-  const center=new T.Vector3(),size=new T.Vector3(),delta=new T.Vector3();
-  const previous=new T.Vector3();
-  const bounds=new T.Box3(),box=new T.Box3();
+  const animation=createAnimation(rig,adapter);
+  const cameras=createCameras(rig,root);
+  // Draw both grid axes on the floor itself. Thin 3D line segments vanish at
+  // grazing angles in the forward views, especially on small displays.
+  grid.visible=false;
+  floor.scale.set(8,8,1);
+  floor.material=new T.ShaderMaterial({
+    uniforms:{sky:{value:scene.background},density:{value:.016}},
+    vertexShader:`
+      varying vec3 world;
+      void main() {
+        vec4 point=modelMatrix*vec4(position,1.0);
+        world=point.xyz;
+        gl_Position=projectionMatrix*viewMatrix*point;
+      }`,
+    fragmentShader:`
+      varying vec3 world;
+      uniform vec3 sky;
+      uniform float density;
+      float lineAt(vec2 cell) {
+        vec2 width=max(fwidth(cell),vec2(.0001));
+        vec2 dist=abs(fract(cell+.5)-.5)/width;
+        vec2 lines=(1.0-smoothstep(vec2(.0),vec2(1.3),dist))*
+                   (1.0-smoothstep(vec2(.23),vec2(.55),width));
+        return max(lines.x,lines.y);
+      }
+      void main() {
+        float d=length(world-cameraPosition)*density;
+        float major=lineAt(world.xz*.1);
+        float minor=lineAt(world.xz);
+        vec3 base=vec3(.022,.052,.069);
+        vec3 ink=vec3(.075,.24,.254);
+        vec3 color=base+ink*(.23*minor+.67*major);
+        gl_FragColor=vec4(mix(sky,color,exp(-d*d)),1.0);
+        #include <colorspace_fragment>
+      }`
+  });
   let dirty=true;
   scene.background.set(0x203744);
   scene.fog.color.copy(scene.background);
   scene.fog.density=.013;
   scene.environmentIntensity=.85;
-  grid.material.opacity=.7;
-  floor.material.color.set(0x162931);
-  orbit.enablePan=false;
-  orbit.maxPolarAngle=Math.PI/2-.015;
-  orbit.maxDistance=65;
-
+  camera.far=1600;
   // A fixed origin reference makes displacement visible when the camera follows.
   const marks=new T.Group();
   const paint=new T.MeshBasicMaterial({color:0x6bd8d1,transparent:true,opacity:.55,depthWrite:false});
@@ -35,36 +66,9 @@ export function createScene(rig,stage) {
   lines.setAttribute('position',new T.Float32BufferAttribute(ticks,3));
   marks.add(new T.LineSegments(lines,new T.LineBasicMaterial({color:0x77cfc7})));
   scene.add(marks);
-  const contactBase=contacts.map(mesh=>mesh.position.clone());
-
-  function measurePose() {
-    root.updateMatrixWorld(true);
-    bounds.makeEmpty();
-    rig.body.traverseVisible(m=>{
-      if (!m.isMesh || m.userData.plume) return;
-      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-      bounds.union(box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
-    });
-    bounds.getCenter(center).sub(root.position);
-    bounds.getSize(size);
-    contacts.forEach((m,i)=>contactBase[i].copy(m.position));
-  }
-  function fit() {
-    // Fit the entire local box in the default oblique view, even in portrait.
-    const offset=new T.Vector3(.32,.33,1).normalize();
-    const rotation=new T.Matrix4().lookAt(offset,new T.Vector3(),camera.up).transpose();
-    const p=new T.Vector3(),slope=Math.tan(T.MathUtils.degToRad(camera.fov/2));
-    let distance=0;
-    for (const x of [-.5,.5]) for (const y of [-.5,.5]) for (const z of [-.5,.5]) {
-      p.set(x,y,z).multiply(size).applyMatrix4(rotation);
-      distance=Math.max(distance,p.z+Math.abs(p.x)/(slope*camera.aspect*.89),p.z+Math.abs(p.y)/(slope*.75));
-    }
-    orbit.enableDamping=false;orbit.update();
-    orbit.maxDistance=Math.max(distance*1.2,65);
-    orbit.target.copy(root.position).add(center);
-    camera.position.copy(orbit.target).addScaledVector(offset,distance);
-    orbit.update();orbit.enableDamping=true;
-    previous.copy(root.position);
+  let previous=null;
+  function select(name) {
+    cameras.select(name);
     dirty=true;
   }
   function resize() {
@@ -72,49 +76,33 @@ export function createScene(rig,stage) {
     if (!w||!h) return;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
-    camera.updateProjectionMatrix();
-    fit();
-  }
-  function setPose(name) {
-    if (adapter.pose===name) return;
-    adapter.setPose(name);
-    measurePose();
-    fit();
+    select(cameras.mode);
   }
   function reset() {
-    const changed=adapter.pose!=='spread';
-    adapter.reset();
-    // The existing contacts already include the last rendered XZ offset.
-    if (changed) measurePose();
-    fit();
+    previous=null;
+    root.position.set(0,0,0);
+    root.quaternion.identity();
+    select('orbit');
   }
   orbit.addEventListener('change',()=>{dirty=true;});
-  measurePose();
   resize();
   new ResizeObserver(resize).observe(stage);
-  const newQuaternion=new T.Quaternion();
   function render(sample) {
     const [x,y,z]=sample.position;
-    const moved=!root.position.equals(delta.fromArray(sample.position)) ||
-      !root.quaternion.equals(newQuaternion.fromArray(sample.orientation));
-    if (moved || dirty) {
-      adapter.apply(sample);
-      delta.subVectors(root.position,previous);
-      orbit.target.add(delta);
-      camera.position.add(delta);
-      previous.copy(root.position);
-      grid.position.set(Math.round(x),-.01,Math.round(z));
+    const changed=!previous || previous.yaw!==sample.yaw ||
+      sample.position.some((v,i)=>v!==previous.position[i]) ||
+      (y>0 && sample.time!==previous.time);
+    if (changed) {
+      animation.update(sample);
+      previous=sample;
       floor.position.set(x,-.014,z);
       shadow.position.set(x,-.003,z);
       shadow.material.opacity=.5/(1+y);
-      contacts.forEach((m,i)=>{
-        m.position.copy(contactBase[i]);m.position.x+=x;m.position.z+=z;
-        m.visible=y<.001;
-      });
+      floor.material.uniforms.density.value=scene.fog.density=.58/Math.max(36,y+15,14/camera.aspect);
     }
-    orbit.update();
-    if (dirty || moved) renderer.render(scene,camera);
+    cameras.update();
+    if (dirty || changed) renderer.render(scene,camera);
     dirty=false;
   }
-  return {render,setPose,reset,fit,adapter};
+  return {render,select,reset};
 }

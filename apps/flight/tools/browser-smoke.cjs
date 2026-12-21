@@ -21,15 +21,16 @@ async function check(browser,url='http://localhost:8000/apps/flight/') {
           document.getElementById('reset').getBoundingClientRect().bottom<=innerHeight &&
           Math.abs(canvas.width/canvas.height-canvas.clientWidth/canvas.clientHeight)<.01;
       }));
-      for (const pose of ['ground','vtol','cruise','boarding','spread']) {
-        await page.selectOption('#pose',pose);
+      assert.equal(await page.textContent('#mode'),'Trên mặt đất');
+      for (const view of ['cockpit','chase','orbit']) {
+        await page.selectOption('#view',view);
         await frame();
         for (const axis of 'xyz') assert.equal(await page.textContent('#'+axis),'0.00');
       }
       if (touch) {
         // Use Chromium's touch events so the button must retain pointer capture.
         const client=await page.context().newCDPSession(page);
-        const r=await page.locator('[data-key=arrowup]').boundingBox();
+        const r=await page.locator('[data-key=up]').boundingBox();
         await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+20,y:r.y+15}]});
         await page.waitForFunction(()=>Number(document.getElementById('y').textContent)>0);
         await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -49,6 +50,19 @@ async function check(browser,url='http://localhost:8000/apps/flight/') {
       await frame();
       const frozen=await tick();
       assert.equal(await page.textContent('#status'),'Tạm dừng');
+      const read=()=>page.evaluate(()=>['x','y','z','speed','heading','mode','tick'].map(id=>document.getElementById(id).textContent));
+      const snapshot=await read();
+      for(const view of ['chase','cockpit','orbit']) {
+        await page.selectOption('#view',view);
+        await frame();
+        assert.deepEqual(await read(),snapshot);
+      }
+      await click('#mapping');
+      await click('#choices button:first-child');
+      await page.keyboard.press('i');
+      assert.equal(await page.textContent('[data-key=up] kbd'),'I');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.textContent('#status'),'Tạm dừng');
       await page.keyboard.down('d');
       await page.waitForTimeout(150);
       assert.equal(await tick(),frozen);
@@ -56,6 +70,9 @@ async function check(browser,url='http://localhost:8000/apps/flight/') {
       await page.keyboard.up('d');
       await page.waitForFunction(n=>Number(document.getElementById('tick').textContent)>n,frozen);
       assert.equal(await page.textContent('#x'),'0.00');
+      await page.keyboard.down('i');
+      await page.waitForFunction(()=>Number(document.getElementById('y').textContent)>4);
+      await page.keyboard.up('i');
       await page.keyboard.down('d');
       await page.waitForFunction(()=>Number(document.getElementById('x').textContent)>0);
       await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
@@ -63,14 +80,33 @@ async function check(browser,url='http://localhost:8000/apps/flight/') {
       assert.equal(await page.locator('.held').count(),0);
       await page.keyboard.up('d');
       await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+      await page.selectOption('#view','chase');
+      await page.keyboard.down('e');
+      await page.waitForFunction(()=>document.getElementById('heading').textContent!=='000°');
+      await page.keyboard.up('e');
+      await page.keyboard.down('w');
+      await page.waitForFunction(()=>document.getElementById('mode').textContent==='Hành trình');
+      await page.keyboard.up('w');
+      await click('#land');
+      await page.waitForFunction(()=>document.getElementById('mode').textContent==='Đang hạ cánh');
+      await page.waitForFunction(()=>document.getElementById('mode').textContent==='Trên mặt đất');
+      assert.equal(await page.textContent('#y'),'0.00');
+      assert.equal(await page.textContent('#speed'),'0.00');
       await click('#reset');await frame();
+      assert.equal(await page.inputValue('#view'),'orbit');
+      assert.equal(await page.textContent('#heading'),'000°');
+      assert.equal(await page.textContent('[data-key=up] kbd'),'I');
+      await click('#mapping');
+      await click('#defaults');
+      await click('#bindings .heading button:last-child');
+      assert.equal(await page.textContent('[data-key=up] kbd'),'↑');
       for (const axis of ['x','y','z','speed']) assert.equal(await page.textContent('#'+axis),'0.00');
       if (!touch) {
         await page.keyboard.press('Space');
         assert.equal(await page.textContent('#status'),'Tạm dừng');
         await page.keyboard.press('Space');
-        await page.keyboard.down('ArrowRight');
-        await page.waitForFunction(()=>Number(document.getElementById('z').textContent)>0);
+        await page.keyboard.down('ArrowUp');
+        await page.waitForFunction(()=>Number(document.getElementById('y').textContent)>0);
         // Simulate a hidden tab while timers are still running. The clock must stop.
         await page.evaluate(()=>{
           Object.defineProperty(document,'hidden',{configurable:true,value:true});
@@ -78,7 +114,7 @@ async function check(browser,url='http://localhost:8000/apps/flight/') {
         });
         await frame();
         assert.equal(await page.locator('.held').count(),0);
-        await page.keyboard.up('ArrowRight');
+        await page.keyboard.up('ArrowUp');
         const before=await tick();
         await page.waitForTimeout(5000);
         assert.equal(await tick(),before);
@@ -96,7 +132,7 @@ async function check(browser,url='http://localhost:8000/apps/flight/') {
         return Math.abs(c.width/c.height-c.clientWidth/c.clientHeight)<.01;
       }));
       assert.deepEqual(errors,[]);
-      console.log(viewport,'5 poses, movement, pause, focus, reset, resize, console OK');
+      console.log(viewport,'4 modes, 3 views, remap, movement, pause, focus, reset, resize, console OK');
     } catch(e) {
       console.error(errors,await page.textContent('#message'),await page.textContent('#status'));
       throw e;

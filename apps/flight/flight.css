@@ -59,3 +59,52 @@ kbd{font-size:16px;background:#10222e;text-align:center;border-radius:5px;min-wi
   main{grid-template-columns:minmax(0,1fr) 285px;grid-template-rows:1fr;height:calc(100dvh - 52px)}
   aside{padding:10px}header{height:52px}
 }
+
+[hidden]{display:none!important}
+.keys{margin:22px 0 12px}
+h3{margin:0}
+#mapping{border:none;background:none;color:var(--mint);padding:6px;font-size:14px}
+#land{margin-top:12px;width:100%}
+#toolbar{margin-top:14px}
+#message,.top{z-index:2}
+.hud,#hudStatus,.canopy{position:absolute;pointer-events:none}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(92%,460px);left:50%;transform:translateX(-50%);bottom:52px;background:#0c1c26e6;border:1px solid #4e6a74;border-radius:14px;padding:11px 22px;font-size:13px;color:var(--muted);text-align:center}
+.hud>div{min-width:80px}
+.hud small{display:block;font:13px system-ui;margin-bottom:3px}
+.hud strong{font-size:20px;font-weight:500}
+.hud .mode{border-inline:1px solid #41616d;flex:1}
+#mode{font:600 16px system-ui}
+#heading{font:16px monospace}
+#hudStatus:not(:empty){top:17%;left:50%;transform:translateX(-50%);border:1px solid #ffc579;color:#ffc579;border-radius:7px;background:#0b1921df;padding:6px 14px;white-space:nowrap}
+[data-view=cockpit] .canopy{inset:0;border:clamp(8px,2vw,30px) solid #11202b;border-radius:48% 48% 24% 24%;box-shadow:0 0 0 180px #0a151e,inset 0 0 0 2px #51707e,inset 0 -32px 65px #09141b}
+dialog{background:#132531;border:1px solid #4c6a78;border-radius:16px;padding:22px;color:var(--ink);width:min(94%,440px)}
+dialog::backdrop{background:#030a12ba}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#choices button{padding:10px;font-size:14px}
+#choices button:last-child{grid-column:span 2}
+dialog p{margin:14px 0}
+@media(max-width:800px){
+  main{grid-template-rows:max(295px,calc(100dvh - 532px)) auto}
+  .keys{margin:3px 0}
+  #mapping{min-height:30px}
+  #land,#toolbar{margin-top:6px}
+  .hud{font-size:11px;padding:6px 10px;bottom:32px;gap:6px}
+  .hud>div{min-width:63px}
+  .hud small{font-size:11px;margin-bottom:1px}
+  .hud strong,#heading{font-size:14px}
+  #mode{font-size:12px}
+  #choices button{padding:7px}
+}
+@media(max-height:530px) and (max-width:900px){
+  main{grid-template-rows:1fr}
+}
+
+.compass{display:none;position:absolute;left:50%;top:13%;transform:translateX(-50%);width:min(66%,410px);overflow:hidden;pointer-events:none;text-align:center;color:#a5fff0;mask-image:linear-gradient(to right,transparent,#000 16% 84%,transparent)}
+[data-view=cockpit] .compass{display:block}
+#tape{display:flex;justify-content:center}
+#tape span{flex:0 0 48px;font:14px monospace}
+#tape span:after{content:"";display:block;width:1px;height:8px;margin:5px auto 0;background:currentColor}
+.compass:after{content:"";display:block;margin:auto;border:6px solid transparent;border-bottom-color:var(--mint);width:0}
+[data-view=cockpit] #hudStatus:not(:empty){top:32%}
+@media(max-width:800px){.compass{top:18%}#tape span{font-size:12px}}
+

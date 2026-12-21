@@ -25,10 +25,14 @@ export async function viewerSource(raw) {
     function bake(name) {
       selectPose(name);
       updateRig(transition.start+transition.duration+1);
-      ${links}
+      updateLinks();
       drawDisplay(0);
     }
+    function updateLinks() {
+      ${links}
+    }
     return {T,scene,body,origin,moving,renderer,camera,orbit,floor,grid,shadow,
+      waist,flames,updateLinks,
       contacts:legs.flatMap(leg=>leg.patches.map(p=>p.shadow)),bake};
     }
     return start(T);
