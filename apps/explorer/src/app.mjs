@@ -1,3 +1,6 @@
+import { setupPerformance, createBatches } from './performance.mjs';
+import { setupStudy } from './study.mjs';
+import { setupAssembly } from './assembly.mjs';
 import { openViewer } from './viewer.mjs';
 import { createSelection, pick, focusPart, bindTap, isVisible } from './selection.mjs';
 import { createSection, axisRange } from './section.mjs';
@@ -23,6 +26,7 @@ function show(id,value) {
 
 function start(rig) {
   const {T,body,scene,camera,renderer,orbit}=rig;
+  const perf=setupPerformance(rig);
   const selection=createSelection(rig);
   const cut=createSection(rig,selection.accent);
   const ruler=createMeasurement(rig);
@@ -30,6 +34,7 @@ function start(rig) {
   box.visible=false;
   scene.add(box);
   const originalLayers=[...$('layers').children];
+  let study;
   let burn=$('burn').checked;
   let measureMode=false,axis='X',reverse=false,frameNo=0,lastRead=-Infinity;
   let parts,nodes,byId,topology,treeButtons;
@@ -147,6 +152,7 @@ function start(rig) {
       show('hiddenNote',hidden?'Nhóm này đang bị ẩn. Bật lớp hoặc hiện lại bộ phận.':'');
     }
     syncLayers();
+    study?.sync();
     lastRead=-Infinity;
   }
   function choose(id,fromCanvas=false) {
@@ -183,7 +189,7 @@ function start(rig) {
     lastRead=-Infinity;
   }
   $('selectMode').onclick=()=>setMeasure(false);
-  $('measureMode').onclick=()=>setMeasure(!measureMode);
+  $('measureMode').onclick=()=>{study.toggle(false);setMeasure(!measureMode);};
   $('erase').onclick=()=>{ruler.clear();lastRead=-Infinity;};
   function refreshCut(recenter=false) {
     if ($('slice').hidden) return;
@@ -203,8 +209,9 @@ function start(rig) {
     pressed($('cutMode'),on);
     if (on) {tab('info');refreshCut(true);}
     else {cut.set(null);lastRead=-Infinity;}
+    study?.sync();
   }
-  $('cutMode').onclick=()=>setCut($('slice').hidden);
+  $('cutMode').onclick=()=>{study.toggle(false);setCut($('slice').hidden);};
   $('cutOff').onclick=()=>setCut(false);
   $('reverse').onclick=()=>{reverse=!reverse;refreshCut();};
   $('position').oninput=()=>refreshCut();
@@ -232,6 +239,8 @@ function start(rig) {
       box.visible=$('boxOn').checked && selection.adapter.getMeshes(p.id).some(m=>isVisible(m,body));
     }
     show('sample',`${rig.pose} · khung ${frameNo}`);
+    const display=assembly.state();
+    show('displayState',display.amount?'Đo khi tách '+Math.round(100*display.amount)+'% · '+display.scope:'');
     if (measureMode) {
       const result=sample?.result;
       show('distance',result ? fmt(result.distance)+' m' : sample?'Chọn điểm B':'Chọn điểm A');
@@ -243,6 +252,33 @@ function start(rig) {
       show('tip',$('pan').getAttribute('aria-pressed')==='true'?'Kéo để dịch khung':'Kéo để xoay · Cuộn hoặc chụm để thu phóng');
     }
   }
+  const assembly=setupAssembly({rig,selection,inspect,tab,changed:()=>{lastRead=-Infinity;}});
+  function applyLesson(step) {
+    assembly.reset();assembly.toggle(false);
+    setMeasure(false);setCut(false);axis='X';reverse=false;
+    $('boxOn').checked=false;
+    rig.setPanMode(false);
+    rig.lessonPose(step.pose);
+    selection.reset();
+    rig.visible.forEach((_,i)=>rig.visible[i]=step.layers.includes(i));
+    selection.refresh();
+    $('search').value='';buildTree();
+    choose(step.id);
+    $('view').value=step.view;
+    rig.frame();
+  }
+  function restoreSection(p) {
+    axis=p.axis;reverse=p.reverse;
+    setCut(true);
+    const pos=$('position');
+    pos.min=Math.min(Number(pos.min),p.offset);
+    pos.max=Math.max(Number(pos.max),p.offset);
+    pos.value=p.offset;
+    refreshCut();
+  }
+  study=setupStudy({rig,selection,tab,applyLesson,restoreSection,
+    section:()=>cut.plane?{axis,offset:$('position').valueAsNumber,reverse}:null});
+  $('assemblyMode').addEventListener('click',()=>study.toggle(false));
   let wasMoving=false;
   rig.onFrame(now=>{
     frameNo++;
@@ -254,6 +290,7 @@ function start(rig) {
     if (mounted()!==topology) {
       selection.reindex();catalog();inspect();
     }
+    assembly.update(now);
     if (wasMoving && !rig.moving) {
       refreshCut(true);
       lastRead=-Infinity;
@@ -261,11 +298,15 @@ function start(rig) {
     wasMoving=rig.moving;
     selection.sync();
     const sample=ruler.update(cut.plane);
+    study.exportFrame({frame:frameNo,display:assembly.state(),sample,performance:perf.snapshot()});
     if (now-lastRead>=100) {readout(sample);lastRead=now;}
-  });
+    return perf.update(now,assembly.playing);
+  },createBatches(rig));
   $('boxOn').onchange=()=>{lastRead=-Infinity;};
   $('pose').addEventListener('change',()=>{rig.frame();});
   $('reset').onclick=()=>{
+    study.toggle(false);
+    assembly.reset();assembly.toggle(false);
     selection.reset();
     setMeasure(false);setCut(false);axis='X';reverse=false;
     $('boxOn').checked=false;

@@ -119,3 +119,27 @@ dt,#context,#inspect label{color:var(--muted)}dd{margin:0;text-align:right;overf
   #viewport{grid-area:1/1/3/2}#tabs{grid-area:1/2/2/3}nav,#right{grid-area:2/2/3/3}
   #tools select{max-width:100px}
 }
+#assembly select{width:100%;margin:12px 0}
+#assembly input{margin:9px 0 14px}
+#phase,#displayState{color:var(--accent);font-size:12px}
+#assembly button{padding:6px 10px;font-size:13px}
+#modes button{padding-inline:12px}
+@media(max-width:980px){
+  #modes button{padding-inline:9px;font-size:12px}
+}
+#study{background:#1b272b}
+#study select,#study textarea,#exportReport{width:100%;margin:10px 0;font-size:13px}
+#study textarea{resize:vertical;min-height:70px;padding:9px;border-radius:6px;font:inherit;color:var(--text);background:var(--base);border:1px solid #41545a}
+#study small,#noteId{display:block;color:var(--cyan);overflow-wrap:anywhere;font-size:12px}
+#study .row button{font-size:13px;padding:4px 9px}
+#study label{font-weight:600;font-size:13px}
+#study #reference{margin-bottom:16px}
+#exportReport,#replayLesson{background:#ffbf66;color:#251c10;font-weight:600}
+#studyStatus{min-height:18px}
+@media(max-width:650px){
+  #studyMode span,.brand span:last-child{display:none}
+  #studyMode{font-size:12px;padding:7px 10px}
+  header{gap:7px}
+}
+#performance button,#stats{font-size:12px}
+#stats{display:block;margin-top:6px;color:var(--cyan)}

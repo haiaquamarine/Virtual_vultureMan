@@ -37,6 +37,9 @@ export function createSelection(rig) {
   const accent=new T.MeshBasicMaterial({color:0xffae42,transparent:true,opacity:.62,
     polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1,
     side:T.DoubleSide,depthWrite:false,toneMapped:false});
+  accent.forceSinglePass=true;
+  // Pool grows only to the largest selected group. The rig owns all geometry.
+  const pool=[];
   const highlight=new T.Group();
   scene.add(highlight);
   const originals=new Map();
@@ -61,10 +64,12 @@ export function createSelection(rig) {
   function select(id) {
     const meshes=id ? adapter.getMeshes(id) : [];
     selected=id;
+    pool.push(...highlight.children);
     highlight.clear();
     originals.clear();
     for (const mesh of meshes) {
-      const overlay=new T.Mesh(mesh.geometry,accent);
+      const overlay=pool.pop()??new T.Mesh(mesh.geometry,accent);
+      overlay.geometry=mesh.geometry;
       overlay.matrixAutoUpdate=false;
       overlay.renderOrder=3;
       originals.set(overlay,mesh);
