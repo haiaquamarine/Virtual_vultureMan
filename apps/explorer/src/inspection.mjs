@@ -25,8 +25,11 @@ const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').
 export function filterParts(parts, {query='', layers=LAYERS}={}) {
   validateCatalog(parts);
   if (typeof query !== 'string' || !Array.isArray(layers) || !layers.every(l=>LAYERS.includes(l))) throw TypeError('Invalid filter');
-  const q=normalize(query.trim());
-  return parts.filter(p=>layers.includes(p.layer)&&normalize(p.id+' '+p.label+' '+(p.description??'')).includes(q));
+  const terms=normalize(query.trim()).split(/\s+/);
+  return parts.filter(p=>{
+    const text=normalize(p.id+' '+p.label+' '+(p.description??''));
+    return layers.includes(p.layer) && terms.every(term=>text.includes(term));
+  });
 }
 function point(p) { return Array.isArray(p) && p.length===3 && p.every(Number.isFinite); }
 export function measure(a,b) {

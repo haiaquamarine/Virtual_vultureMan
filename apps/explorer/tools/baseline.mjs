@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { compileFunction } from 'node:vm';
 
-export const source = 'Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html';
-export const sha256 = '4ee3e97e854eefbc8de4aa4104afbe208894b7319338a1deda33bdb0b803ac59';
+import { source, sha256 } from '../src/viewer.mjs';
+export { source, sha256 };
 const html = readFileSync(new URL('../../../' + source, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 if (createHash('sha256').update(html).digest('hex') !== sha256) {
   throw Error('Viewer changed. Review code, model IDs and regression data before updating the pin.');
