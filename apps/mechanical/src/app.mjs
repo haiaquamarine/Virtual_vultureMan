@@ -1,3 +1,4 @@
+import {workbench} from './workbench.mjs';
 import {loadViewer} from './viewer.mjs';
 import {createModel} from './model.mjs';
 import {viewport} from './viewport.mjs';
@@ -19,7 +20,7 @@ async function start() {
   const model=createModel(rig),history=createHistory(),hidden=new Set();
   const view=viewport(rig,model,$('stage'),choose);
   const part=$('part'),pose=$('pose');
-  let selected=hatch,scanning=false,report=null,issue=null,page=0;
+  let selected=hatch,mode='editor',report=null,issue=null,page=0;
   const invalid=new Set();
 
   function options(title,ids) {
@@ -33,8 +34,23 @@ async function start() {
   for(const prefix of new Set(all.map(id=>id.split('.')[0])))
     options(prefix+' · chỉ đọc',all.filter(id=>id.startsWith(prefix+'.')&&!Object.hasOwn(targets,id)));
 
+  function restore(p) {
+    history.change(p.design.changes);
+    history.apply();
+    pose.value=p.pose;
+    hidden.clear();
+    for(const layer of p.hidden) hidden.add(layer);
+    for(const button of $('layers').children)
+      button.setAttribute('aria-pressed',String(!hidden.has(button.textContent)));
+    editFields();
+    refresh();
+    view.fit();
+  }
+  const extra=workbench({model,view,history,hidden,selected:()=>selected,alertUser,restore});
+
   function choose(id) {
     if (invalid.size) {part.value=selected;return;}
+    extra.invalidate();
     selected=id;
     alertUser('');
     $('badge').textContent='';
@@ -106,7 +122,7 @@ async function start() {
     $('reset').disabled=bad||dirty||!changes.length;
     $('save').disabled=dirty||bad;
     $('load').disabled=dirty||bad;
-    $('scanTab').disabled=bad;
+    for(const id of ['scanTab','motionTab','projectTab']) $(id).disabled=bad;
     part.disabled=bad;
     $('status').textContent=bad?'Cần sửa':dirty?'Đang xem trước':changes.length?'Đã áp dụng':'Bản gốc';
     $('tag').textContent=bad?'Giữ bản hợp lệ gần nhất':dirty?'Xem trước · '+changes.length+' thay đổi':label(selected);
@@ -116,11 +132,13 @@ async function start() {
       const format=v=>v??model.colors.get(id);
       line($('diff'),label(id)+' · '+fields[key].label+'  '+format(before)+' → '+format(after)+' '+fields[key].unit);
     }
-    if (scanning) showIssues();
-    else view.mark(model.parts.get(selected));
+    extra.update(mode);
+    if (mode==='issues') showIssues();
+    if (mode==='editor') view.mark(model.parts.get(selected));
   }
   function refresh() {
     if (!invalid.size) alertUser('');
+    extra.invalidate();
     model.update(history.draft,pose.value,hidden);
     report=null;
     page=0;
@@ -165,7 +183,7 @@ async function start() {
       const values=parseConfig(await file.text(),model.inventory);
       if (history.dirty||invalid.size) throw Error('Hãy áp dụng hoặc bỏ bản xem trước rồi nạp lại.');
       history.change(values);
-      tab(false);
+      tab('editor');
       choose(Object.keys(values)[0]??hatch);
       refresh();
       if (!history.dirty) alertUser('Cấu hình trùng với bản hiện tại.');
@@ -211,16 +229,18 @@ async function start() {
       $('list').append(button);
     }
   }
-  function tab(show) {
-    scanning=show;
-    $('editTab').setAttribute('aria-pressed',String(!show));
-    $('scanTab').setAttribute('aria-pressed',String(show));
-    $('editor').hidden=show;
-    $('issues').hidden=!show;
+  const tabs={editor:'editTab',issues:'scanTab',motion:'motionTab',project:'projectTab'};
+  function tab(next) {
+    mode=next;
+    for(const [key,id] of Object.entries(tabs)) {
+      $(id).setAttribute('aria-pressed',String(key===mode));
+      $(key).hidden=key!==mode;
+    }
+    alertUser('');
     update();
+    $('panelHost').scrollTop=0;
   }
-  $('editTab').onclick=()=>tab(false);
-  $('scanTab').onclick=()=>tab(true);
+  for(const [key,id] of Object.entries(tabs)) $(id).onclick=()=>tab(key);
   for(const id of ['scope','kind','find','visible']) $(id).oninput=()=>{
     if (id==='visible') report=null;
     page=0;

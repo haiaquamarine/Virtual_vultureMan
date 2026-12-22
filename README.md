@@ -1,6 +1,6 @@
 # Vulture Mk.II — Mechanical Design Studio
 
-Nhánh `feature/mechanical-design-studio` phát triển từ `d2be832`. Studio dùng dữ liệu kiểm kê M1 để chỉnh thử 7 chi tiết (M2) và đánh dấu các cặp hộp bao cần xem xét (M3). Viewer nền vẫn mở độc lập và không bị ghi đè khi chỉnh sửa.
+Nhánh `feature/mechanical-design-studio` phát triển từ `d2be832`. Studio cho chỉnh thử 7 chi tiết, tìm các cặp hộp bao chồng lấn, đo khoảng cách giữa hai nhóm theo chuyển động, so sánh hai cấu hình và xuất mô hình GLB. Viewer nền vẫn mở độc lập và không bị ghi đè khi chỉnh sửa.
 
 ## Chạy Studio
 
@@ -14,8 +14,14 @@ python -m http.server 8000 --bind 127.0.0.1
 2. Nhấn **Cận cảnh** với **Nắp khoang lái** đang chọn. Trong **Tham số**, thử đổi tỉ lệ rộng X từ 1 thành 1.1. Xem giá trị trước và sau trong **Thay đổi**.
 3. Mở **Lắp khít** ngay khi đang xem trước. Chọn một dòng để nhìn hai khung màu. Hộp bao chồng nhau chỉ cho biết cặp cần xem xét, chưa xác nhận hai bề mặt giao nhau.
 4. Quay lại **Tham số** và chọn **Bỏ xem trước** hoặc **Áp dụng**. Sau khi áp dụng, bạn có thể hoàn tác, làm lại hoặc **Lưu JSON**. Lưu tệp trước khi tải lại trang.
+5. Mở **Chuyển động**, chọn **Nắp khoang lái** và **Bệ cửa**. Nhấn **Đo khoảng cách bề mặt**, sau đó kéo thanh thời gian. Mỗi chấm ứng với một mẫu đã đo.
+6. Mở **Dự án** để ghim cấu hình A, so với B, cắt theo X/Y/Z, lưu cả hai phiên bản, tải báo cáo lắp ráp hoặc xuất GLB tĩnh. Mở lại bằng **Mở dự án** để khôi phục cả tư thế và lớp ẩn.
 
-Xem [hướng dẫn M2–M3, ví dụ kiểm tra và các điểm còn mở](docs/M2_M3_INTEGRATION.md).
+Đọc [hướng dẫn chỉnh sửa M2–M3](docs/M2_M3_INTEGRATION.md) và [hướng dẫn M4–M6, kết quả kiểm thử và vấn đề tồn đọng](docs/M4_M6_RELEASE.md).
+
+## Đóng gói để chạy trên máy khác
+
+Từ thư mục gốc, chạy `python apps/mechanical/tools/package.py` với Python 3. Giải nén `Mechanical-Design-Studio-M6.zip`, vào thư mục `Mechanical-Design-Studio` và chạy lệnh máy chủ ở trên. Bản Studio dùng tài nguyên trong repo và không cần npm khi sử dụng.
 
 ## Đối chiếu với nguồn M1
 

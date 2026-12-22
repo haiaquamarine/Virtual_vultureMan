@@ -27,14 +27,23 @@ export async function loadViewer(stage) {
     const localStorage={getItem:()=>null};
     class ResizeObserver {observe(){}}
     ${start}
-    function bake(name) {
-      selectPose(name);
-      updateRig(transition.start+transition.duration+1);
+    function settle(fraction) {
+      const {start,duration}=transition;
+      updateRig(start+duration*fraction);
       ${links}
       drawDisplay(0);
       body.updateMatrixWorld(true);
+      return duration/1000;
     }
-    return {T,scene,body,moving,layerMeshes,pods,ankleLinks,renderer,orbit,camera,bake};
+    function bake(name) {
+      selectPose(name);
+      settle(1);
+    }
+    function sample(from,to,fraction,resume) {
+      if(!resume) {bake(from);selectPose(to);}
+      return settle(fraction);
+    }
+    return {T,scene,body,moving,layerMeshes,pods,ankleLinks,renderer,orbit,camera,bake,sample};
     }
     return start(T);
   }`;

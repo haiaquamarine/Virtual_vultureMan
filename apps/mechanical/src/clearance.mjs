@@ -14,18 +14,21 @@ export const rules=Object.freeze(['left','right'].map(side=>{
 // once. Never reuse a local geometry.boundingBox as a world box.
 export function worldBox(mesh) {
   const points=mesh.geometry.getAttribute('position');
-  const p=mesh.position.clone();
-  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
   mesh.updateWorldMatrix(true,false);
+  const e=mesh.matrixWorld.elements;
+  let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+  // All M1 world transforms are affine. Avoid per-vertex vector allocation,
+  // component lookups and a perspective divide.
   for(let i=0;i<points.count;i++) {
-    p.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);
-    for(let axis=0;axis<3;axis++) {
-      const v=p.getComponent(axis);
-      min[axis]=Math.min(min[axis],v);
-      max[axis]=Math.max(max[axis],v);
-    }
+    const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
+    const a=e[0]*x+e[4]*y+e[8]*z+e[12];
+    const b=e[1]*x+e[5]*y+e[9]*z+e[13];
+    const c=e[2]*x+e[6]*y+e[10]*z+e[14];
+    x0=Math.min(x0,a);x1=Math.max(x1,a);
+    y0=Math.min(y0,b);y1=Math.max(y1,b);
+    z0=Math.min(z0,c);z1=Math.max(z1,c);
   }
-  const box={min,max};
+  const box={min:[x0,y0,z0],max:[x1,y1,z1]};
   validateBox(box);
   return box;
 }

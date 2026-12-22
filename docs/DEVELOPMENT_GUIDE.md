@@ -23,7 +23,7 @@ Khác Model Explorer: Explorer chủ yếu đọc và quan sát phiên bản geo
 ## 4. Kiến trúc
 ```
 apps/mechanical/
-  index.html           # Studio M2–M3
+  index.html           # Studio M2–M6
   studio.css
   sandbox.html         # demo AABB trừu tượng M0
   src/geometry.mjs     # primitive AABB validation + relation
@@ -44,16 +44,19 @@ apps/mechanical/
   tools/browser-smoke.cjs
   tools/studio-smoke.cjs
   tests/
-  # Dự kiến cho các giai đoạn sau
-  src/constraints.mjs
-  src/sweep.mjs
-  src/report.mjs
-  src/ui/
+  src/surface.mjs      # khoảng cách bề mặt tam giác trong hệ thế giới
+  src/sweep.mjs        # lấy mẫu theo đồng hồ chuyển động của viewer
+  src/report.mjs       # hai cấu hình, mặt cắt và chỉ mục lắp ráp
+  src/glb.mjs          # glTF nhị phân tĩnh
+  src/workbench.mjs    # giao diện Chuyển động và Dự án
+  tools/benchmark.mjs
+  tools/release-smoke.cjs
+  tools/package.py
 ```
 
 Cấu hình chỉnh sửa [v2](M2_M3_INTEGRATION.md) chỉ lưu phần thay đổi và nguồn tham chiếu. Cây rig được đọc lại từ viewer theo kiểm kê M1. Cấu trúc dự kiến cho dữ liệu tổng hợp gồm `designVersion`, `coordinateSystem`, `units`, `parts[{id, parentId, layer, source, editableProps}]`, `joints[{id, parentId, restTransform, visualLimits}]`, `constraints[]`. Không chép kích thước từ spec vô điều kiện; đọc actual geometry rồi đối chiếu. Stable IDs semantic, world matrix nhất quán; validate missing parent/cycle/range/schema, có migration version.
 
-Pipeline: load config -> validate -> apply/preview to rig adapter -> update hierarchy/matrixWorld -> broad phase (world AABB) -> narrow phase trong tương lai (mesh/OBB hoặc BVH có xác thực) -> issue report -> rollback/apply. AABB có false positive, không coi là xác nhận mesh chạm. Các cặp liền kề/bao lồng chủ ý cần allowlist có lý do và phạm vi. Không vô hiệu hóa warning chỉ để báo cáo xanh. Với open/close pose động, sample theo tick/pose, ghi rõ khoảng lấy mẫu; không khẳng định không va chạm giữa các mẫu. Giữ geometry clone và material theo lớp độc lập; cập nhật bounding boxes và disposal đúng cách.
+Pipeline: load config -> validate -> apply/preview to rig adapter -> update hierarchy/matrixWorld -> broad phase (world AABB) -> narrow phase trên cặp đã chọn (cây hộp bao và khoảng cách tam giác) -> issue report -> rollback/apply. AABB có false positive, không coi là xác nhận mesh chạm. Các cặp liền kề/bao lồng chủ ý cần allowlist có lý do và phạm vi. Không vô hiệu hóa warning chỉ để báo cáo xanh. Với open/close pose động, sample theo tick/pose, ghi rõ khoảng lấy mẫu; không khẳng định không va chạm giữa các mẫu. Giữ geometry clone và material theo lớp độc lập; cập nhật bounding boxes và disposal đúng cách.
 
 ## 5. Lộ trình
 | Mốc | Việc chính | Tiêu chí hoàn thành |
@@ -75,7 +78,7 @@ Pipeline: load config -> validate -> apply/preview to rig adapter -> update hier
 
 ## 7. Prompt đã dùng cho M1
 "Đọc AGENTS.md, README, docs/DEVELOPMENT_GUIDE.md trên feature/mechanical-design-studio. Thực hiện M1 duy nhất: inventory geometry + hierarchy, stable semantic IDs, schema versioned và discrepancy register; test validation. Không sửa viewer nền, không tự chọn số liệu canonical khi còn mâu thuẫn, chưa làm M2. Cập nhật hướng dẫn và báo những điểm chưa xác minh."
-M2 và M3 đã được thực hiện cùng đợt theo yêu cầu. Phạm vi đợt này kết thúc ở M3.
+M2 và M3 đã được thực hiện cùng đợt theo yêu cầu. Đợt tiếp theo hoàn tất M4–M6 trên cùng nhánh.
 
 ## 8. Tiến độ
 
@@ -83,9 +86,16 @@ M2 và M3 đã được thực hiện cùng đợt theo yêu cầu. Phạm vi đ
 - [x] M1 hoàn thành [kiểm kê rig](M1_INVENTORY.md), ID ổn định, schema phiên bản 1 và [sổ sai khác](M1_DISCREPANCIES.md).
 - [x] M2 hoàn thành chỉnh sửa 7 chi tiết, xem trước, so sánh thay đổi, hoàn tác, làm lại, khôi phục và nạp/lưu JSON v2.
 - [x] M3 hoàn thành AABB thế giới ở 3 tư thế tĩnh, đánh dấu theo cặp mesh, bộ lọc và ngoại lệ có lý do.
-- [ ] M4: sweep / narrow phase.
-- [ ] M5: report và export.
-- [ ] M6: release.
+- [x] M4 đo khoảng cách bề mặt từng cặp qua các mẫu chuyển động có thời điểm và tư thế.
+- [x] M5 so sánh A/B, lưu và mở dự án, báo cáo lắp ráp và mặt cắt, xuất GLB.
+- [x] M6 kiểm thử hồi quy, tối ưu, đo hiệu năng, hướng dẫn và đóng gói ZIP.
+
+### Xác minh M4–M6
+
+- [x] 36/36 kiểm thử Node.js đạt. Đã đối chiếu tua đến mẫu riêng với chạy tuần tự và kiểm tra khung hình gốc ở 8 tư thế × 3 góc camera × 2 tỉ lệ màn hình.
+- [x] Chromium 143 ở 1440×900 và 390×844 giả lập cảm ứng đã kiểm tra M0, viewer, Studio, nạp và xuất JSON, GLB, chuyển tư thế và lớp. Không ghi nhận lỗi console.
+- [x] Đã đọc lại 882 biến đổi và vật liệu trong bài kiểm tra GLB. Tệp xuất từ trình duyệt qua bộ xác thực glTF với 0 lỗi, 0 cảnh báo.
+- [x] Đã đối chiếu SHA-256 viewer và báo cáo M1, đo hiệu năng và kiểm tra gói giải nén. Xem [hướng dẫn phát hành, phương pháp và giới hạn](M4_M6_RELEASE.md).
 
 ### Xác minh M2–M3
 
@@ -119,11 +129,12 @@ node apps/mechanical/tools/inventory.mjs --check
 node apps/mechanical/tools/inventory.mjs --json
 ```
 
-Để kiểm thử giao diện, khởi động máy chủ như trong [README](../README.md). Chạy hai lệnh sau trong môi trường có Playwright và Chromium.
+Để kiểm thử giao diện, khởi động máy chủ như trong [README](../README.md). Chạy ba lệnh sau trong môi trường có Playwright và Chromium.
 
 ```bash
 node apps/mechanical/tools/browser-smoke.cjs
 node apps/mechanical/tools/studio-smoke.cjs
+node apps/mechanical/tools/release-smoke.cjs
 ```
 
-Hai công cụ dùng các ngữ cảnh trình duyệt tạm. Có thể truyền địa chỉ máy chủ làm đối số đầu tiên nếu đổi cổng.
+Ba công cụ dùng các ngữ cảnh trình duyệt tạm. Có thể truyền địa chỉ máy chủ làm đối số đầu tiên nếu đổi cổng.

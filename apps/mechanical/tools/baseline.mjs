@@ -28,7 +28,10 @@ function makeHost() {
   function element(id = '') {
     const el = {
       id, value:'', checked:false, options:[], children:[], lastChild:{},
-      get valueAsNumber() { return Number(this.value); },
+      get valueAsNumber() {
+        // Pinned viewer ranges have step=1. Match browser quantization in transitions.
+        return this.min===undefined?Number(this.value):Math.max(+this.min,Math.min(+this.max,Math.round(+this.value)));
+      },
       append(child) { this.children.push(child); },
       add(opt) { if (!this.options.length) this.value=opt.value; this.options.push(opt); },
       getContext:()=>ctx, prepend:noop, setAttribute:noop, addEventListener:noop,
@@ -80,7 +83,7 @@ const runtime = {
 const instrumented=instrument(start);
 const build = compileFunction(
   '"use strict"; const $ = document.getElementById; ' + instrumented.slice(0,-1) +
-  'return {body,moving,layerMeshes,renderer,poses,selectPose,pods,ankleLinks}; } return start(T);',
+  'return {body,moving,layerMeshes,renderer,poses,selectPose,pods,ankleLinks,camera,frame,get transition(){return transition;}}; } return start(T);',
   ['T','document','devicePixelRatio','performance','ResizeObserver','Option','localStorage','observe','dial'],
   {filename:source}
 );
@@ -93,5 +96,19 @@ export function loadBaseline() {
   const tick=()=>rig.renderer.tick(5000);
   tick();
   const bake=name=>{rig.selectPose(name);tick();};
-  return {...rig,rest,limits,tick,bake,source:{path:source,sha256}};
+  function sample(from,to,fraction,resume) {
+    if(!resume) {bake(from);rig.selectPose(to);}
+    const {start,duration}=rig.transition;
+    rig.renderer.tick(start+duration*fraction);
+    return duration/1000;
+  }
+  function cameraFor(view,aspect) {
+    rig.camera.aspect=aspect;
+    rig.camera.updateProjectionMatrix();
+    document.getElementById('view').value=view;
+    rig.frame();
+    rig.camera.updateMatrixWorld(true);
+    return rig.camera;
+  }
+  return {...rig,T:three,rest,limits,tick,bake,sample,cameraFor,source:{path:source,sha256}};
 }

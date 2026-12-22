@@ -32,6 +32,16 @@ async function check(browser,origin='http://127.0.0.1:8000') {
       await page.selectOption('#pose','spread');
       await page.selectOption('#view','front');
       await page.waitForTimeout(2300);
+      for(const [name,view] of [['ground','rear'],['vtol','top'],['cruise','front'],
+        ['dive','rear'],['falcon','top'],['mantle','front']]) {
+        await page.selectOption('#pose',name);
+        await page.selectOption('#view',view);
+        await page.click('#reframe');
+        await page.waitForTimeout(3050);
+        assert.equal(await page.inputValue('#pose'),name);
+        assert.equal(await page.inputValue('#view'),view);
+        assert.ok(await page.evaluate(()=>!document.querySelector('#stage canvas').getContext('webgl2').isContextLost()));
+      }
       assert.deepEqual(errors,[]);
       console.log(width,height,'AABB, baseline, pose, camera, layer, keyframe OK');
     } catch (err) {

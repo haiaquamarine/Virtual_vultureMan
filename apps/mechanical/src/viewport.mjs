@@ -12,6 +12,7 @@ export function viewport(rig,model,host,onPick) {
   camera.near=.015;
   camera.far=300;
   let dirty=true,focus=[],down=null;
+  const backdrop=scene.children.filter(o=>o.isMesh||o.isGridHelper).map(o=>[o,o.visible]);
   const slots=[0x5bf4cb,0xffaa54].map(color=>{
     const box=new T.Box3Helper(new T.Box3(),color);
     const tint=new T.MeshBasicMaterial({color,transparent:true,opacity:.3,depthTest:false,depthWrite:false,side:T.DoubleSide});
@@ -26,8 +27,8 @@ export function viewport(rig,model,host,onPick) {
     for (const mesh of meshes) box.expandByObject(mesh,true);
     return box;
   }
-  function mark(a=[],b=[]) {
-    focus=[...a,...b];
+  function mark(a=[],b=[],framing=[...a,...b]) {
+    focus=framing;
     for(const [i,meshes] of [a,b].entries()) {
       const {box,tint,overlays}=slots[i];
       for (const m of overlays) m.removeFromParent();
@@ -81,7 +82,8 @@ export function viewport(rig,model,host,onPick) {
     const rect=canvas.getBoundingClientRect();
     const x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
     ray.setFromCamera({x:2*x-1,y:1-2*y},camera);
-    const hit=ray.intersectObjects([...model.ids.keys()].filter(m=>m.visible),false)[0];
+    const hit=ray.intersectObjects([...model.ids.keys()].filter(m=>m.visible),false)
+      .find(h=>renderer.clippingPlanes.every(plane=>plane.distanceToPoint(h.point)>=0));
     if (hit) onPick(model.ids.get(hit.object));
   });
   orbit.addEventListener('change',()=>{dirty=true;});
@@ -100,5 +102,15 @@ export function viewport(rig,model,host,onPick) {
     model.dispose();
     renderer.dispose();
   }
-  return {fit,mark,dispose};
+  function clip(section) {
+    for(const [object,visible] of backdrop) object.visible=!section&&visible;
+    renderer.clippingPlanes=[];
+    if(section) {
+      const normal=new T.Vector3();
+      normal[section.axis]=-1;
+      renderer.clippingPlanes=[new T.Plane(normal,section.offset)];
+    }
+    dirty=true;
+  }
+  return {fit,mark,dispose,clip};
 }

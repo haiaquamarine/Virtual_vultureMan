@@ -78,10 +78,10 @@ Không lọc theo lớp, loại, từ khóa hoặc chi tiết. Mỗi cặp nhóm
 
 [Xem lệnh kiểm thử](DEVELOPMENT_GUIDE.md). Bộ kiểm thử đối chiếu tất cả ma trận thế giới với bản tham chiếu, so tập cặp với phép duyệt mọi cặp và kiểm tra mẫu có kết quả biết trước. Đã chạy thử Studio, demo M0 và viewer bằng Chromium 143 với WebGL phần mềm ở 1440×900 và 390×844 giả lập cảm ứng.
 
-## Vấn đề chưa giải quyết
+## Vấn đề ghi nhận tại thời điểm kết thúc M3
 
 - Chín mục trong [sổ sai khác M1](M1_DISCREPANCIES.md) vẫn chờ duyệt. Đặc tả, hình học viewer và các miền thử nghiệm tiếp tục được giữ riêng. Khi viewer đổi, cần đối chiếu mã băm, các điểm đọc mã và ánh xạ ID trước khi dùng lại.
 - Nhiều cặp là các lớp lồng nhau hoặc hộp bao quá rộng. Chưa phân loại thủ công hết. M3 không xét cặp bên trong cùng nhóm và không xác nhận giao cắt tam giác. Không thấy cảnh báo cũng chưa đủ để kết luận có khoảng hở.
 - Chỉ có ba tư thế tĩnh trong Studio. Chưa kiểm tra đường đi giữa chúng hoặc tính lại căn chân xuống nền theo lớp vỏ đã chỉnh. Các kiểm tra tám tư thế của M1 vẫn áp dụng cho viewer gốc.
 - Chưa xác minh trên điện thoại thật, trình duyệt ngoài Chromium hoặc với GPU của người dùng. Studio cần WebGL 2, Web Crypto và giải nén gzip trong trình duyệt. Chưa có số đo hiệu năng trên thiết bị đích.
-- M4–M6 chưa triển khai. Kết quả chỉ phục vụ xem xét hình học của mô hình ảo, không xác nhận an toàn hay khả năng chế tạo.
+- Xem [tình trạng cập nhật ở M4–M6](M4_M6_RELEASE.md). Kết quả chỉ phục vụ xem xét hình học của mô hình ảo, không xác nhận an toàn hay khả năng chế tạo.

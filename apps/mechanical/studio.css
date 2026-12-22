@@ -83,3 +83,21 @@ a{color:var(--teal);text-decoration:none;font-weight:550}
 }
 @media(max-width:370px){.brand{display:none}.actions{margin:auto}}
 [hidden]{display:none!important}
+nav button{font-size:13px;padding:14px 3px;white-space:nowrap}
+nav button:nth-child(3){flex:1.45}
+#motion select,#motion input[type=range],#project input[type=range],#measure,#returnPose{width:100%}
+#motion .between,#motion .caption,#project .pair,#motion .pair,#returnPose{margin:12px 0}
+#steps{width:78px}
+#motion .caption{margin-bottom:5px}
+.primary{background:var(--teal);color:white;border-color:var(--teal)}
+.readout{padding:12px;border-radius:8px;background:var(--navy);color:var(--mint);font-size:13px;line-height:1.7}
+#instant,#comparison{font-size:13px;overflow-wrap:anywhere;line-height:1.7}
+#comparison{border-left:3px solid var(--teal);padding-left:10px;max-height:160px;overflow:auto}
+#offsetLabel{align-self:center;text-align:right}
+#seek,#offset{margin:10px 0;padding:0}
+@media(max-width:420px){nav button{font-size:12px}.pair button{font-size:13px}}
+#plot{display:block;width:100%;background:linear-gradient(#e4efee 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--line)}
+#plot circle{fill:var(--teal)}
+#plot circle.active{fill:#b24400;stroke:white;stroke-width:1.5px}
+#plotCaption{margin-bottom:5px;color:var(--muted)}
+#instant{font-variant-numeric:tabular-nums}

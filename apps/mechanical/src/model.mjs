@@ -36,6 +36,21 @@ export function createModel(rig) {
       rig.bake(name);
       pose=name;
     }
+    apply(values,hidden);
+  }
+
+  // Free seeks restart the transition. Only a forward scan can continue
+  // a previously initialized transition before its endpoint.
+  function frame(changes,from,to,fraction,hidden=new Set(),resume=false) {
+    const values=snapshot(changes);
+    if (!Object.hasOwn(poses,from)||!Object.hasOwn(poses,to)||from===to||
+        !Number.isFinite(fraction)||fraction<0||fraction>1) throw Error('Mẫu chuyển động không hợp lệ.');
+    pose=null;
+    const seconds=rig.sample(from,to,fraction,resume);
+    apply(values,hidden);
+    return seconds;
+  }
+  function apply(values,hidden) {
     for (const [source,copy] of copies) {
       copy.position.copy(source.position);
       copy.quaternion.copy(source.quaternion);
@@ -58,5 +73,5 @@ export function createModel(rig) {
     for(const resource of owned) resource.dispose();
   }
   update({},'spread');
-  return {root,parts,colors,inventory,ids,update,dispose,get pose(){return pose;}};
+  return {T:rig.T,frame,root,parts,colors,inventory,ids,update,dispose,get pose(){return pose;}};
 }
