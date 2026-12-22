@@ -2,7 +2,17 @@
 
 **Nhánh `feature/vulture-mkiii-cinematic`** · [Lộ trình C0–C10](docs/CINEMATIC_DEVELOPMENT_GUIDE.md) · [Checklist và kiểm thử](docs/CINEMATIC_STATUS.md)
 
-C0 ghi lại hình dáng, kích thước và các điểm cơ khí cần làm rõ trước khi nâng cấp. Xem [hồ sơ Mk.II](docs/cinematic/C0_BASELINE.md) và [20 ảnh tham chiếu](docs/cinematic/reference/README.md). C1 chưa bắt đầu. Các lệnh bên dưới vẫn mở Vulture Suite với mô hình Mk.II. Dùng bản tải đầy đủ của nhánh để chạy công cụ C0.
+C0 ghi lại hình dáng, kích thước và các điểm cơ khí cần làm rõ trước khi nâng cấp. Xem [hồ sơ Mk.II](docs/cinematic/C0_BASELINE.md) và [20 ảnh tham chiếu](docs/cinematic/reference/README.md). C1–C8 đã có bản thử tương tác. C9 có bốn mức chi tiết và kết quả thử trên Chromium, còn chờ thiết bị thật. C10 chưa triển khai.
+
+## Dùng thử Mk.III
+
+Từ bản tải đầy đủ nhánh này, chạy lệnh máy chủ trong phần “Chạy từ mã nguồn” bên dưới rồi mở [Mk.III trên localhost](http://127.0.0.1:8000/cinematic/#explore). Nhấn **Mk.III · Đo trên II** để đổi bối cảnh, mức chi tiết, vật liệu hoặc quay về Mk.II. Các phép đo và GLB vẫn dùng hình học Mk.II. Cài đặt hiển thị chỉ giữ trong tab.
+
+[Hướng dẫn và ảnh so sánh C1–C9](docs/mkiii/README.md) · [Kiểm thử và giới hạn](docs/mkiii/TESTS.md) · [Đoạn đối chiếu quỳ](docs/mkiii/motion/design.webp) · [Đối chiếu bay](docs/mkiii/motion/simulate.webp)
+
+![Đầu, vai và cửa trên bản Mk.III thử nghiệm](docs/mkiii/views/c6-studio.jpg)
+
+Các đường dẫn Suite và ứng dụng độc lập dưới đây vẫn mở Mk.II.
 
 ## Vulture Mk.II · Design & Simulation Suite
 

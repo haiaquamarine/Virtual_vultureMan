@@ -1,0 +1,14 @@
+Chromium 143.0.7499.0
+explore load 3241 
+explore load 3113 
+ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+base {"p50":125.5,"p95":155.1,"fps":7.68,"calls":899,"tri":45278,"geometries":612,"textures":7}
+0 {"p50":150.25,"p95":176.5,"fps":6.55,"calls":909,"tri":61968,"geometries":612,"textures":7}
+1 {"p50":190.35,"p95":211.9,"fps":5.19,"calls":927,"tri":101764,"geometries":612,"textures":7}
+2 {"p50":248.55,"p95":307.3,"fps":3.85,"calls":932,"tri":145516,"geometries":612,"textures":7}
+3 {"p50":258.55,"p95":314.6,"fps":3.77,"calls":932,"tri":164236,"geometries":612,"textures":7}
+shadow {"p50":269.7,"p95":328,"fps":3.64,"calls":1858,"tri":290632,"geometries":612,"textures":9}
+mist {"p50":228.55,"p95":266,"fps":4.3,"calls":932,"tri":145516,"geometries":612,"textures":9}
+reflection {"p50":213.1,"p95":237.2,"fps":4.68,"calls":932,"tri":145516,"geometries":612,"textures":9}
+focus {"p50":91.5,"p95":117.1,"fps":10.56,"calls":933,"tri":145518,"geometries":613,"textures":11}
+glow {"p50":86.8,"p95":104.8,"fps":11.35,"calls":933,"tri":145518,"geometries":613,"textures":11}

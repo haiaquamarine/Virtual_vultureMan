@@ -1,0 +1,11 @@
+#finish label{display:flex;align-items:center;gap:6px;padding:6px 0;font-size:14px}
+#finish select{margin-left:auto;color:#e2f4f5;background:#0b1b23;border:1px solid #46646e;padding:7px;border-radius:6px}
+#finish fieldset{display:grid;grid-template-columns:1fr 1fr;border:0;border-top:1px solid #36545e;margin:16px 0 0;padding:6px 0}
+#finish legend,#finish a,#appearance{color:#f6be72}
+#finish p{font-size:13px}
+#finish #warning{color:#ffc77f}
+#finish input{accent-color:#71dacc}
+#appearance{white-space:nowrap;border-color:#946c3d}
+.brand small{font-size:11px}
+@media(max-width:720px){.bar{flex-wrap:wrap}#version{flex:1 0 100%}#appearance{margin-right:auto}}
+@media(max-width:390px){#finish fieldset{grid-template-columns:1fr}}

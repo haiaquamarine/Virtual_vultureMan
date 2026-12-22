@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vulture Mk.III · Cinematic</title>
+<link rel="stylesheet" href="../apps/suite/suite.css">
+<link rel="stylesheet" href="./studio.css">
+<script type="module" src="./src/start.mjs"></script>
+<body><p>Đang kiểm tra Vulture Suite… <a href="../apps/suite/">Mở Mk.II</a></p>
+<template id="panel">
+<dialog id="finish" aria-labelledby="finishTitle">
+<form method="dialog">
+<div class="row"><h2 id="finishTitle">Vulture · Diện mạo</h2><button aria-label="Đóng">×</button></div>
+<p id="warning" role="alert"></p>
+<label>Hiển thị<select name="finish"><option value="paint">Mk.III · Sơn</option><option value="clay">Đất sét</option><option value="ink">Đường bao</option><option value="base">Mk.II gốc</option></select></label>
+<label>Bối cảnh<select name="scene"><option value="auto">Tự động</option><option value="studio">Studio</option><option value="hangar">Nhà chứa</option><option value="alpine">Núi ban ngày</option><option value="night">Đường băng đêm</option></select></label>
+<label>Chi tiết<select name="level"><option value="auto">Theo chế độ</option><option value="0">Nhẹ</option><option value="1">Trung bình</option><option value="2">Cao</option><option value="3">Rất cao</option></select></label>
+<fieldset><legend>Bề mặt và ánh sáng</legend>
+<label><input type="checkbox" name="wear" checked>Dấu mòn</label>
+<label><input type="checkbox" name="shadow">Bóng</label>
+<label><input type="checkbox" name="reflection" checked>Phản xạ</label>
+<label><input type="checkbox" name="mist" checked>Sương</label>
+<label><input type="checkbox" name="glow">Quầng sáng</label>
+<label><input type="checkbox" name="focus">Mờ hậu cảnh</label></fieldset>
+<fieldset><legend>Chuyển động và tỉ lệ</legend>
+<label><input type="checkbox" name="motion" checked>Hiệu ứng bay</label>
+<label><input type="checkbox" name="still">Giảm chuyển động</label>
+<label><input type="checkbox" name="person">Người 1,75 m</label>
+<label><input type="checkbox" name="platform">Thử sàn thay bậc</label>
+<label><input type="checkbox" name="hud" checked>HUD buồng lái</label></fieldset>
+<p>Đo, chọn, mặt cắt và GLB dùng Mk.II. Khi đo hoặc tách cụm, lớp chi tiết tạm ẩn. Cài đặt hình ảnh chỉ giữ trong tab.</p>
+<div class="row"><a href="../apps/suite/" target="_blank" rel="noopener">Mở Suite gốc ↗</a><button>Xong</button></div>
+</form></dialog></template></body></html>
