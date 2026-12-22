@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vulture Mk.III · Phòng chiếu</title>
+<link rel="stylesheet" href="screen.css">
+<script defer src="screen.js"></script>
+</head>
+<body>
+<header>
+  <a class="mark" href="#film"><svg viewBox="0 0 80 34" aria-hidden="true"><path d="M0 0 30 8 40 20 50 8 80 0 57 16 40 34 23 16Z"/><path d="M1 9 20 17 29 27 10 19ZM79 9 60 17 51 27 70 19Z"/></svg>VULTURE <b>MK.III</b></a>
+  <nav><a href="#compare">Đối chiếu</a><a href="#plates">Ảnh tĩnh</a><a href="#launch">Chạy thử</a></nav>
+</header>
+<main>
+<section id="film">
+  <div class="line"><h1>Chuyến bay thử</h1><span>00:30 &nbsp; / &nbsp; 24 FPS &nbsp; / &nbsp; STEREO</span></div>
+  <video controls playsinline preload="none" poster="../docs/c10/stills/hangar.jpg" aria-describedby="description" src="film/Vulture-MkIII.mp4">
+    <a href="film/Vulture-MkIII.mp4">Xem phim MP4</a>
+  </video>
+  <div id="chapters" role="group" aria-label="Chọn cảnh"></div>
+  <p id="description">Mô hình quỳ xuống để mở khoang, đứng lên, bung cánh rồi bay qua thung lũng và hạ xuống sân đêm. Âm thanh gồm tiếng động cơ, khớp chuyển động và gió. Phim không có lời thoại.</p>
+  <a class="link" download href="film/Vulture-MkIII.mp4">Tải phim MP4 ↓</a>
+</section>
+<section id="compare">
+  <div class="line"><h2>Hai thế hệ</h2><label>Góc nhìn <select id="angle"></select></label></div>
+  <div class="frames" id="pair">
+    <figure><img id="before" alt="Mk.II"><figcaption>Mk.II &nbsp; / &nbsp; C0</figcaption></figure>
+    <figure><img id="after" alt="Mk.III"><figcaption>Mk.III &nbsp; / &nbsp; C10</figcaption></figure>
+  </div>
+  <p id="detail" aria-live="polite"></p>
+</section>
+<section id="plates">
+  <div class="line"><h2>Ảnh từ mô hình 3D</h2><span>1280 × 540</span></div>
+  <div id="gallery"></div>
+</section>
+<section id="launch">
+  <h2>Chạy thử Mk.III</h2>
+  <p>Tải và giải nén gói bên dưới. Mở terminal trong thư mục chứa <code>START.txt</code>, chạy lệnh sau rồi mở <a href="http://127.0.0.1:8000/cinematic/">localhost</a> bằng trình duyệt có WebGL 2.</p>
+  <pre>python -m http.server 8000 --bind 127.0.0.1</pre>
+  <p>Nút <strong>Mk.III · Đo trên II</strong> cho phép đổi ánh sáng, mức chi tiết và quay về Mk.II. Phép đo và GLB dùng hình học Mk.II.</p>
+  <a class="link" href="interactive/Vulture-MkIII-local.zip" download>Tải bản tương tác ZIP ↓</a>
+</section>
+</main>
+<footer>VULTURE &nbsp; / &nbsp; C10 <a href="../docs/c10/README.md">Hướng dẫn dựng lại</a></footer>
+<dialog aria-label="Xem ảnh lớn"><button id="close" aria-label="Đóng">×</button><img id="large" alt=""><div class="line"><button id="prev">← Trước</button><span id="caption"></span><button id="next">Sau →</button></div></dialog>
+</body>
+</html>

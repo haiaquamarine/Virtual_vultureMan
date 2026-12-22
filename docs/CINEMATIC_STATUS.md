@@ -1,6 +1,6 @@
 # Vulture Mk.III · Checklist C0–C10
 
-**22/12/2026 · C0 hoàn thành. C1–C8 đã triển khai bản thử. C9 chờ nghiệm thu phần cứng. C10 chưa bắt đầu.** Nhánh `feature/vulture-mkiii-cinematic` tách từ `integration/vulture-suite` tại [c60809064721188fe801bb2c5e1b7f26e5f433f7](https://github.com/haiaquamarine/Virtual_vultureMan/commit/c60809064721188fe801bb2c5e1b7f26e5f433f7).
+**22/12/2026 · C0 hoàn thành. C1–C8 đã triển khai bản thử. C9 chờ nghiệm thu phần cứng. C10 đã bàn giao trong nhánh.** Nhánh `feature/vulture-mkiii-cinematic` tách từ `integration/vulture-suite` tại [c60809064721188fe801bb2c5e1b7f26e5f433f7](https://github.com/haiaquamarine/Virtual_vultureMan/commit/c60809064721188fe801bb2c5e1b7f26e5f433f7).
 
 [Hướng dẫn từng mốc](CINEMATIC_DEVELOPMENT_GUIDE.md) · [Hồ sơ nền](cinematic/C0_BASELINE.md) · [20 ảnh](cinematic/reference/README.md) · [Dữ liệu đo](cinematic/baseline.json) · [Tình trạng Suite](INTEGRATION_STATUS.md)
 
@@ -31,7 +31,12 @@ Dấu chọn C1–C8 ghi nhận phần triển khai và thử nghiệm trong ph�
   - [x] Thử dự án cũ, lỗi tệp, quay lại Mk.II, mất WebGL, 30 lần chuyển chế độ, phát lại.
   - [x] Ghi chi phí đo được trong máy ảo và tách kết quả giả lập.
   - [ ] GPU thật, điện thoại thật, cảm ứng, tay cầm và ngưỡng FPS, p95, bộ nhớ đã thống nhất.
-- [ ] [C10](CINEMATIC_DEVELOPMENT_GUIDE.md#c10) · Bộ ảnh, phim, gói trình diễn và bàn giao.
+- [x] [C10](CINEMATIC_DEVELOPMENT_GUIDE.md#c10) · [Bộ ảnh, phim, gói trình diễn và bàn giao](c10/README.md).
+  - [x] Lập bảng 9 cảnh, ghi camera, ánh sáng, phiên bản, nguồn âm thanh và giả định chuyển động.
+  - [x] Chụp 13 ảnh, đặt 6 ảnh cùng điều kiện bên cạnh ảnh gốc C0.
+  - [x] Kết xuất 720 khung 3D và kiểm tra phim trên trình phát độc lập.
+  - [x] Dựng lại khung 67, kiểm tra ZIP sạch, chạy hồi quy và cập nhật hướng dẫn.
+  - [x] Ghi [mã SHA-256](c10/SHA256SUMS) và vấn đề còn mở. Giữ nguyên trạng thái C9 và I8.
 
 ## Nhật ký C0 · 22/12/2026
 
@@ -97,7 +102,7 @@ Mốc xuất phát [8e26806](https://github.com/haiaquamarine/Virtual_vultureMan
 | C8 | [Đứng và quỳ](mkiii/motion/design.webp), [phát lại bốn cổng](mkiii/motion/simulate.webp), hiệu ứng theo mẫu bay, bốn camera, giảm chuyển động. |
 | C9 | Bốn LOD, kiểm thử liên chế độ và [30 lần chuyển](mkiii/cycles.txt). 123 kiểm thử tự động đạt. [Lệnh và chi phí](mkiii/TESTS.md). |
 
-**Bảo toàn.** SHA-256 viewer trước và sau vẫn là `4ee3e97e854eefbc8de4aa4104afbe208894b7319338a1deda33bdb0b803ac59`. 20 ảnh C0 đúng mã băm. Các cây bảo vệ giữ mã như bảng C0. Không thay đổi I8. C10 chưa thực hiện.
+**Bảo toàn.** SHA-256 viewer trước và sau vẫn là `4ee3e97e854eefbc8de4aa4104afbe208894b7319338a1deda33bdb0b803ac59`. 20 ảnh C0 đúng mã băm. Các cây bảo vệ giữ mã như bảng C0. Không thay đổi I8. Tại thời điểm chốt C1–C9, C10 chưa thực hiện.
 
 ### Các vấn đề còn mở
 
@@ -112,3 +117,52 @@ Mốc xuất phát [8e26806](https://github.com/haiaquamarine/Virtual_vultureMan
 | C8-01 | Độ trễ áp dụng ở chi tiết lông. Đường bay, động tác, luồng gốc và giải tiếp xúc của Mk.II vẫn giữ nguyên. Chưa kiểm tra liên tục trượt từng mũi chân và mọi trường hợp đổi hướng giữa chừng. |
 | C9-01 | Chưa đo GPU thật, VRAM, cảm ứng và tay cầm thật. Cần chốt thiết bị mục tiêu, ngưỡng tải, FPS, p95 và bộ nhớ rồi chạy lại. Chưa có kết luận hiệu năng phát hành. |
 | C9-02 | Bộ nối phụ thuộc phiên bản Suite. Nếu đổi mã nguồn, cần đối chiếu mốc ghim và chạy lại hồi quy. Không bỏ kiểm tra SHA. |
+
+## Nhật ký C10 · 22/12/2026
+
+**Đầu vào** là [e36bca0](https://github.com/haiaquamarine/Virtual_vultureMan/commit/e36bca0f7a298e64fd9c0e441f1ac3a9b6a325f4). Xem [hồ sơ dựng và bảng cảnh](c10/README.md), [phim](../delivery/film/Vulture-MkIII.mp4), [gói cục bộ](../delivery/interactive/Vulture-MkIII-local.zip) và [21 mã SHA-256](c10/SHA256SUMS). Toàn bộ mã dựng nằm trong `cinematic/delivery/`. Trang xem phim riêng tại `/delivery/`. Bản tương tác sử dụng mã C1–C9 hiện có. C10 không thêm phụ thuộc cho ứng dụng.
+
+### Kết quả thực chạy
+
+- Linux, Node.js 24.24.0, Python 3.12.16, Chromium 143.0.7499.0, Playwright 1.62.1, Three.js r183, ANGLE SwiftShader, FFmpeg 7.1.6. Không dùng kết quả trên máy ảo để nghiệm thu GPU.
+- **126/126 kiểm thử Node đạt**, không bỏ qua. Ba bài mới kiểm tra thời gian, camera và điểm cắt, thời điểm chọn ảnh, độ dài và tính lặp lại của âm thanh. Bài chọn ảnh phát hiện khung 424 còn đang mở cánh. Đã chuyển ảnh sang khung 430 và chạy lại cả bộ.
+- **Dựng và kiểm phim.** Kiểm tra trước 25 khung, dựng 720 khung ở 1280 × 540, 24 fps. Dựng lại riêng khung 67 trong trình duyệt mới và so `cmp` trùng từng byte. ffprobe đếm 720 khung và hai luồng dài 30 giây. FFmpeg giải mã hết, FFplay phát đến cuối, mã thoát 0, không ghi cảnh báo với đầu ra SDL giả lập. Xem lại bảng ảnh trích mỗi hai giây. Chưa nghe trên loa thật.
+- **Trang chiếu.** Kiểm tra 1440 và 390 px, đủ 13 ảnh, sáu cặp 1136 × 832, phóng to, phím mũi tên và Esc. Lượt đầu tua không ổn định với máy chủ HTTP cục bộ. Đã nạp phim vào Blob để tua độc lập với hỗ trợ Range. Chạy lại đạt cả năm mốc 0, 6, 12, 18, 25 giây. Chromium phát từ đầu đến sự kiện kết thúc ở giây 30, báo 720 khung và không có lỗi video. Đã sửa bước chụp đối chiếu để phục hồi đúng vật liệu sàn C0 trước khi vẽ.
+- **Gói dùng thử.** Giải nén mới, 83 tệp, 82/82 mã trong `SHA256SUMS` đúng. Đóng gói lại bằng cùng phiên bản Python cho kết quả giống từng byte. Chặn mọi yêu cầu HTTP khác nguồn localhost. Đã mở Explore, bật người, đổi Mk.II rồi trở lại Mk.III, áp dụng hệ số rộng trong Design, chạy demo Simulate, mở Suite gốc và viewer. Không báo thiếu tệp hay tải ngoài. Công cụ đóng gói Suite cũ tạo được ZIP riêng 145 tệp và kiểm tra nén đạt.
+- **Hồi quy.** Flight ngoại tuyến đúng 382.993 byte. Kiểm kê Mechanical, audit C0, danh mục, tám tư thế, 12 lượt chuyển và sáu lượt nắp đều khớp. 20/20 ảnh gốc trong kho đúng SHA-256. Điều hướng Suite đạt khi thử liên kết sâu, bàn phím, chuyển nhanh, chặn lưu trữ, mất tệp và thiếu WebGL 2.
+- **Suite gốc.** Luồng chọn nắp, áp dụng, đo A/B, hoàn tác, phát lại, hủy và tải JSON, ghi chú Unicode đạt ở 1440 × 900. Lượt giả lập 390 × 844 có một lần đọc trạng thái cũ. Chạy lại riêng với `ONLY_MOBILE=1` đạt cả ba nhóm, gồm xoay sang 844 × 390. Xem C10-03.
+
+**Chụp lại C0.** Tạo đủ 20 JPEG trong thư mục mới, 17 tệp trùng từng byte. Ba tệp chụp lại khác SHA-256. Dùng Pillow để tính trung bình trị tuyệt đối của hiệu hai ảnh RGB trên tất cả pixel và kênh, theo thang 0–255. Kết quả là 0,00080 với `boarding-front`, 0,01128 với `spread-wingRoot` và 0,16419 với `boarding-cockpit`. Chưa tách được ảnh hưởng của thời điểm chụp và kết xuất phần mềm. Giữ bộ C0 gốc làm chuẩn cho cả sáu cặp so sánh.
+
+### Lệnh đối chiếu
+
+Chạy ở gốc repo. Đặt `origin=http://127.0.0.1:8000` và `out=$(mktemp -d)`. Dùng máy chủ và môi trường trong [hướng dẫn C10](c10/README.md) cho các bài trình duyệt. Hồ sơ này cũng ghi lệnh dựng khung, mã hóa, thử ZIP sạch và thử trang chiếu.
+
+```bash
+node --test apps/*/tests/*.test.mjs tools/cinematic/*.test.mjs cinematic/tests/*.test.mjs
+node apps/flight/tools/build-offline.mjs --check
+node apps/mechanical/tools/inventory.mjs --check
+node tools/cinematic/audit.mjs --check
+node cinematic/tools/measure.mjs --check
+node cinematic/tools/catalog.mjs | cmp - cinematic/asset.json
+(cd docs/cinematic/reference && sha256sum -c SHA256SUMS)
+sha256sum -c docs/c10/SHA256SUMS
+node tools/cinematic/capture.cjs "$out/c0"
+python apps/suite/tools/package.py "$out/Suite.zip"
+python -m zipfile -t "$out/Suite.zip"
+node apps/suite/tools/smoke.cjs "$origin"
+ONLY_MOBILE=1 node apps/suite/tools/smoke.cjs "$origin"
+node apps/suite/tools/navigation.cjs "$origin"
+movie=delivery/film/Vulture-MkIII.mp4
+ffprobe -v error -count_frames -show_streams "$movie"
+ffmpeg -xerror -i "$movie" -vf 'blackdetect=d=0.55:pix_th=0.05,freezedetect=n=-55dB:d=0.5' -af volumedetect -f null -
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software ffplay -autoexit -loglevel warning "$movie"
+```
+
+**Bảo toàn và quay lại.** SHA-256 của viewer trước và sau là `4ee3e97e854eefbc8de4aa4104afbe208894b7319338a1deda33bdb0b803ac59`. Đối chiếu mã cây Git cho `Vulture_MkII_Jet_Variant`, `apps`, `shared`, `dist`, `docs/cinematic` và `tools/cinematic` với đầu vào. Để dùng lại bản cũ, mở `/apps/suite/` hoặc đường dẫn viewer nền. Không cần thay thế ZIP cũ, di chuyển dữ liệu hay hợp nhất nhánh.
+
+### Vấn đề còn mở sau C10
+
+- **C10-01.** Cảnh bay, góc nghiêng và chuyển động địa hình được dàn dựng. Có cắt cảnh, chưa kiểm chứng quỹ đạo vật lý. Chất lượng bề mặt và rìa cánh chịu giới hạn WebGL, mức 2 và nén 1280 × 540. Cần đánh giá trên màn hình và loa thật.
+- **C10-02.** Chưa thử Safari, Firefox, thiết bị cảm ứng thật và máy thiếu bộ giải mã H.264/AAC. Có thể tải MP4 và mở bằng trình phát độc lập. Trạng thái C9 và I8 cùng các giới hạn C1–C9 ở trên vẫn giữ nguyên.
+- **C10-03.** Bài `apps/suite/tools/smoke.cjs` dòng 91 có thể đọc `Giả lập` khi thanh trạng thái đang báo `Đang nạp Simulate…` thay vì chờ `Phát lại` sau khi thay dự án giữ nguyên hash. Lỗi xuất hiện trong lượt đầu chạy đồng thời với kết xuất, không lặp lại ở lần thử riêng. Chưa xác định tần suất. Giữ nguyên Suite và bài thử gốc. Khi điều tra, đối chiếu thời điểm đóng hộp thoại và thay iframe theo [bộ chạy Mk.III](../cinematic/tools/regress.cjs).

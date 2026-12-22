@@ -2,7 +2,15 @@
 
 **Nhánh `feature/vulture-mkiii-cinematic`** · [Lộ trình C0–C10](docs/CINEMATIC_DEVELOPMENT_GUIDE.md) · [Checklist và kiểm thử](docs/CINEMATIC_STATUS.md)
 
-C0 ghi lại hình dáng, kích thước và các điểm cơ khí cần làm rõ trước khi nâng cấp. Xem [hồ sơ Mk.II](docs/cinematic/C0_BASELINE.md) và [20 ảnh tham chiếu](docs/cinematic/reference/README.md). C1–C8 đã có bản thử tương tác. C9 có bốn mức chi tiết và kết quả thử trên Chromium, còn chờ thiết bị thật. C10 chưa triển khai.
+C0 ghi lại hình dáng, kích thước và các điểm cơ khí cần làm rõ trước khi nâng cấp. Xem [hồ sơ Mk.II](docs/cinematic/C0_BASELINE.md) và [20 ảnh tham chiếu](docs/cinematic/reference/README.md). C1–C8 đã có bản thử tương tác. C9 có bốn mức chi tiết và kết quả thử trên Chromium, còn chờ thiết bị thật. C10 đã có phim, 13 ảnh, 6 cặp đối chiếu với C0 và gói tương tác chạy cục bộ.
+
+## Xem C10
+
+[Phim 30 giây](delivery/film/Vulture-MkIII.mp4) · [Ảnh, bảng cảnh và cách dựng lại](docs/c10/README.md) · [ZIP tương tác](delivery/interactive/Vulture-MkIII-local.zip)
+
+![Mk.III trong hành trình qua thung lũng](docs/c10/stills/cruise.jpg)
+
+Nếu đã tải cả nhánh, chạy máy chủ từ gốc repo rồi mở [phòng chiếu](http://127.0.0.1:8000/delivery/). Có thể chọn từng cảnh, đổi góc đối chiếu và phóng to ảnh. Để chỉ chạy mô hình, giải nén riêng ZIP tương tác và làm theo `START.txt`.
 
 ## Dùng thử Mk.III
 

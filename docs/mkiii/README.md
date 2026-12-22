@@ -4,6 +4,10 @@
 
 ![Thử vật liệu ở cụm đầu, vai, ngực và gốc cánh](views/c6-studio.jpg)
 
+## Phim và bản thử đóng gói C10
+
+[Xem 13 ảnh, phim và hướng dẫn sử dụng ZIP](../c10/README.md). Gói [Vulture-MkIII-local.zip](../../delivery/interactive/Vulture-MkIII-local.zip) chứa cả Mk.III và đường quay về Mk.II. Chạy máy chủ từ thư mục chứa `START.txt` sau khi giải nén. Với bản tải đầy đủ nhánh, dùng thêm [phòng chiếu](http://127.0.0.1:8000/delivery/).
+
 ## Mở bản thử
 
 Tải đầy đủ nhánh `feature/vulture-mkiii-cinematic`. Từ thư mục chứa `cinematic/`, chạy `python -m http.server 8000 --bind 127.0.0.1`. Trên Windows có thể dùng `py`. Mở [Mk.III](http://127.0.0.1:8000/cinematic/#explore) trên trình duyệt có WebGL 2. Bản ZIP cũ chỉ phục vụ Suite Mk.II.
