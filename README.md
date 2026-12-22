@@ -4,6 +4,10 @@
 
 C0 ghi lại hình dáng, kích thước và các điểm cơ khí cần làm rõ trước khi nâng cấp. Xem [hồ sơ Mk.II](docs/cinematic/C0_BASELINE.md) và [20 ảnh tham chiếu](docs/cinematic/reference/README.md). C1–C8 đã có bản thử tương tác. C9 có bốn mức chi tiết và kết quả thử trên Chromium, còn chờ thiết bị thật. C10 đã có phim, 13 ảnh, 6 cặp đối chiếu với C0 và gói tương tác chạy cục bộ.
 
+## Hướng dẫn sử dụng Mk.III
+
+**[Đọc hướng dẫn đầy đủ và thực hành](docs/CINEMATIC_USER_GUIDE.md)** · [Mở khoang và so tỉ lệ người](docs/CINEMATIC_USER_GUIDE.md#mo-khoang) · [Tùy chỉnh diện mạo](docs/CINEMATIC_USER_GUIDE.md#dien-mao) · [Chỉnh nắp, đo lại và bay thử](docs/CINEMATIC_USER_GUIDE.md#lien-ket) · [Lưu và mở dự án](docs/CINEMATIC_USER_GUIDE.md#luu)
+
 ## Xem C10
 
 [Phim 30 giây](delivery/film/Vulture-MkIII.mp4) · [Ảnh, bảng cảnh và cách dựng lại](docs/c10/README.md) · [ZIP tương tác](delivery/interactive/Vulture-MkIII-local.zip)
