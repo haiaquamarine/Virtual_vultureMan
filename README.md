@@ -2,6 +2,8 @@
 
 Nhánh `feature/flight-simulator` đã triển khai **F0–F6**. Bay qua bốn cổng trên cao nguyên, hạ cánh ở sân xuất phát, xem lại hành trình và lưu bản ghi. Số liệu và cảnh quan đều là giả định cho trò chơi arcade phi tác chiến.
 
+**[Hướng dẫn sử dụng Flight Simulator](docs/USER_GUIDE.md)** gồm 8 bài thực hành có kết quả đối chiếu, từ cất cánh, đổi camera, bay qua bốn cổng đến lưu và phát lại chuyến bay. Xem thêm bảng điều khiển cảm ứng, tay cầm và cách xử lý lỗi thường gặp trong hướng dẫn.
+
 ## Chạy ngay bằng một tệp
 
 Tải [offline.html](apps/flight/offline.html) bằng **Download raw file** trên GitHub, sau đó mở tệp bằng trình duyệt hiện đại có WebGL 2. Không cần mạng hay máy chủ. Để xem trước, chọn **Nhật ký bay → Bay mẫu**. Sau khi xem, chọn **Nhật ký bay → Về chuyến bay đang dở** rồi nhấn **Tiếp tục**.
