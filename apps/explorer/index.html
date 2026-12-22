@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111719">
+<title>Vulture Mk.II · 3D Model Explorer</title>
+<link rel="stylesheet" href="./explorer.css">
+</head>
+<body data-tab="info">
+<header>
+  <div class="brand"><span class="emblem" aria-hidden="true"></span><b>VULTURE</b> <span>Mk.II</span></div>
+  <span class="product">3D Model Explorer</span>
+  <a href="../../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html" target="_blank" rel="noopener">Viewer gốc ↗</a>
+  <button id="studyMode" aria-pressed="false" aria-controls="study">Học<span> &amp; ghi chú</span></button>
+  <button id="reset">↺ Đặt lại</button>
+</header>
+<div id="loading" role="status">Đang tải mô hình Vulture Mk.II…</div>
+<main hidden>
+  <nav id="catalog" aria-label="Danh mục">
+    <div id="layerSlot"><h2>Lớp cấu tạo</h2></div>
+    <div class="search">
+      <h2>Bộ phận <span id="count"></span></h2>
+      <input type="search" id="search" aria-label="Tìm bộ phận" placeholder="Tìm tên hoặc ID…">
+    </div>
+    <div id="tree"></div>
+    <button id="showAll">Hiện lại các bộ phận</button>
+  </nav>
+  <div id="viewport">
+    <div id="poseSlot"></div>
+    <div id="modes" aria-label="Công cụ">
+      <button id="selectMode" aria-pressed="true">Chọn</button>
+      <button id="measureMode" aria-pressed="false">Đo 2 điểm</button>
+      <button id="cutMode" aria-pressed="false">Mặt cắt</button>
+      <button id="assemblyMode" aria-pressed="false" aria-controls="assembly">Tháo lắp</button>
+    </div>
+    <div id="tip" role="status"></div>
+  </div>
+  <div id="tabs">
+    <button data-tab="tree">Bộ phận</button>
+    <button data-tab="info">Chi tiết</button>
+    <button data-tab="rig">Điều khiển</button>
+  </div>
+  <div id="right">
+    <div id="info">
+      <section id="study" hidden>
+        <div class="row"><h2>Khám phá theo chủ đề</h2><button id="closeStudy" aria-label="Đóng hướng dẫn">×</button></div>
+        <select id="topic" aria-label="Chủ đề học"></select>
+        <div class="actions"><button id="prevLesson">← Trước</button><button id="replayLesson">Xem</button><button id="nextLesson">Tiếp →</button></div>
+        <p id="explanation">Nhấn Xem để đặt tư thế, góc nhìn, lớp và bộ phận cho chủ đề.</p>
+        <small id="reference"></small>
+        <div class="row"><label for="note">Ghi chú bộ phận</label><button id="deleteNote">Xóa</button></div>
+        <code id="noteId"></code>
+        <textarea id="note" maxlength="2000" rows="3" placeholder="Ghi chú tự lưu trên trình duyệt…"></textarea>
+        <h4>Mặt cắt đã lưu</h4>
+        <select id="savedSections" aria-label="Mặt cắt đã lưu"></select>
+        <div class="actions"><button id="saveSection" title="Bật Mặt cắt để lưu">Lưu mới</button><button id="loadSection">Áp dụng</button><button id="deleteSection">Xóa</button></div>
+        <button id="exportReport">Xuất báo cáo JSON</button>
+        <small role="status" id="studyStatus"></small>
+      </section>
+      <section id="assembly" hidden>
+        <div class="row"><h2>Tháo lắp</h2><button id="assembleAll">Lắp lại</button></div>
+        <select id="scope" aria-label="Cụm cần tách">
+          <option value="all">Toàn mô hình</option><option value="body">Thân</option>
+          <option value="wing">Cánh</option><option value="leg">Chân</option>
+          <option value="arm">Tay</option><option value="head">Đầu</option>
+          <option value="cockpit">Khoang lái</option><option value="tail">Đuôi</option>
+        </select>
+        <label class="reading" for="explode">Độ tách <output id="explodeValue">0%</output></label>
+        <input id="explode" type="range" min="0" max="100" value="0">
+        <div class="row"><h4>Lắp ráp theo lớp</h4><button id="playAssembly" aria-pressed="false">Phát</button></div>
+        <input id="assemblyTime" type="range" min="0" max="1000" value="0" aria-label="Tiến độ lắp ráp">
+        <output id="phase">L0 → L1 → L3 → L2</output>
+      </section>
+      <section id="slice" hidden>
+        <div class="row"><h2>Mặt cắt</h2><button id="cutOff">Tắt</button></div>
+        <div class="row axes"><button data-axis="X">X</button><button data-axis="Y">Y</button><button data-axis="Z">Z</button>
+        <button id="reverse" aria-pressed="false">Đảo phía</button></div>
+        <input id="position" aria-label="Vị trí mặt cắt" type="range" step="0.001">
+        <output id="planeValue"></output>
+      </section>
+      <section id="ruler" hidden>
+        <div class="row"><h2>Đo 2 điểm</h2><button id="erase">Xóa đo</button></div>
+        <strong id="distance" aria-live="polite"></strong>
+        <div id="points"></div>
+      </section>
+      <section id="inspect">
+        <div class="row"><h2>Chi tiết bộ phận</h2><button id="unselect" title="Bỏ chọn" aria-label="Bỏ chọn">×</button></div>
+        <p id="empty">Chọn trên mô hình hoặc trong danh mục để xem thông tin.</p>
+        <div id="detail" hidden>
+          <h3 id="label"></h3><code id="identity"></code>
+          <p id="description"></p>
+          <div class="actions">
+            <button id="focus">Cận cảnh</button><button id="isolate">Cô lập</button><button id="hide">Ẩn</button>
+          </div>
+          <p id="hiddenNote" role="status"></p>
+          <dl><dt>Nhóm</dt><dd id="group"></dd><dt>Nút rig</dt><dd id="node"></dd>
+          <dt>Lớp</dt><dd id="layer"></dd><dt>Số mesh</dt><dd id="meshCount"></dd></dl>
+          <div class="row"><h4>Hộp bao toàn nhóm</h4><label><input id="boxOn" type="checkbox">Vẽ hộp</label></div>
+          <div id="dimensions"></div>
+          <h4>Tọa độ khớp (X, Y, Z)</h4><output id="pivot"></output>
+        </div>
+      </section>
+      <div id="context">
+        <h4>Hệ tọa độ thế giới · m</h4>
+        <div>+X phải · +Y lên · +Z trước</div>
+        <div id="sample"></div><div id="displayState"></div><div id="layerState"></div>
+        <a href="../../docs/E1_NODES.csv">Nguồn · rig Mk.II / E1 ↗</a>
+      </div>
+    </div>
+    <details id="advanced"><summary>Điều khiển mô hình</summary></details>
+    <section id="performance">
+      <button id="benchmark">Đo FPS trong 5 giây</button>
+      <output id="stats" role="status"></output>
+    </section>
+  </div>
+</main>
+<script type="module" src="./src/app.mjs"></script>
+</body>
+</html>

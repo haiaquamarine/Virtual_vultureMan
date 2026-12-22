@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10212a">
+<title>Mechanical Design Studio · Vulture Mk.II</title>
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 2 37 11.5V29L20 38 3 29V11.5Z M3 11.5 20 21l17-9.5M20 21v17M11 7l17 9.5v8M29 7l-17 9.5v8"/></svg>VULTURE <small>Mk.II</small></div>
+  <h1>Mechanical Design Studio</h1>
+  <div class="actions">
+    <button id="undo" title="Hoàn tác (Ctrl + Z)" disabled>↶ <span>Hoàn tác</span></button>
+    <button id="redo" title="Làm lại (Ctrl + Shift + Z)" disabled>↷ <span>Làm lại</span></button>
+    <button id="load" disabled>Nạp JSON</button>
+    <button id="save" disabled>Lưu JSON</button>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </div>
+</header>
+<main>
+  <section id="stage" aria-label="Mô hình 3D">
+    <div class="tools">
+      <select id="pose" disabled aria-label="Tư thế">
+        <option value="spread">Đứng mở cánh</option>
+        <option value="ground">Đứng gập cánh</option>
+        <option value="boarding">Quỳ mở khoang</option>
+      </select>
+      <div id="layers" aria-label="Lớp hiển thị"></div>
+    </div>
+    <div id="message" role="status">Đang nạp mô hình Mk.II…</div>
+    <div class="bottom">
+      <div id="tag">Đang chuẩn bị</div>
+      <button id="focus" disabled>Cận cảnh</button>
+      <button id="fit" disabled>Toàn cảnh</button>
+    </div>
+  </section>
+  <aside id="panelHost">
+    <nav aria-label="Công cụ">
+      <button id="editTab" aria-pressed="true" disabled>Tham số</button>
+      <button id="scanTab" aria-pressed="false" disabled>Lắp khít <b id="badge"></b></button>
+      <button id="motionTab" aria-pressed="false" disabled>Chuyển động</button>
+      <button id="projectTab" aria-pressed="false" disabled>Dự án</button>
+    </nav>
+    <div class="panel">
+      <label class="caption" for="part">Chi tiết đang chọn</label>
+      <select id="part" disabled></select>
+      <div id="path"></div>
+      <div id="alert" role="alert"></div>
+      <div id="editor">
+        <div id="fields"></div>
+        <div class="between"><h2>Thay đổi</h2><small id="status">Bản gốc</small></div>
+        <div id="diff"></div>
+        <div class="pair">
+          <button id="cancel" disabled>Bỏ xem trước</button>
+          <button id="apply" disabled>Áp dụng</button>
+        </div>
+        <button id="reset" disabled>Khôi phục toàn bộ mặc định</button>
+        <p class="help">Kéo để xoay, cuộn hoặc chụm để thu phóng. Chọn trực tiếp một chi tiết trên mô hình để xem thông tin.</p>
+      </div>
+      <div id="issues" hidden>
+        <p class="help">Hộp AABB chồng nhau chỉ là dấu hiệu cần kiểm tra. Chưa xác nhận giao cắt bề mặt.</p>
+        <div class="pair">
+          <select id="scope" aria-label="Phạm vi"><option value="part">Đang chọn</option><option value="all">Toàn mô hình</option></select>
+          <select id="kind" aria-label="Phân loại"><option value="all">Tất cả loại</option><option value="candidate">Ứng viên</option><option value="touch">Chạm hộp</option><option value="ignored">Ngoại lệ</option></select>
+        </div>
+        <label class="check"><input type="checkbox" id="visible"> Chỉ kiểm tra lớp đang hiển thị</label>
+        <input type="search" id="find" placeholder="Tìm theo tên hoặc ID…" aria-label="Tìm cặp">
+        <p id="summary"></p>
+        <div id="detail"></div>
+        <div id="list"></div>
+        <div class="between"><button id="prev">‹ Trước</button><span id="page"></span><button id="next">Sau ›</button></div>
+      </div>
+      <div id="motion" hidden>
+        <label class="caption" for="peer">Đo với chi tiết thứ hai</label>
+        <select id="peer"></select>
+        <label class="caption" for="route">Chuỗi tư thế</label>
+        <select id="route">
+          <option value="spread,ground,boarding">Mở cánh → Gập cánh → Quỳ</option>
+          <option value="boarding,ground,spread">Quỳ → Gập cánh → Mở cánh</option>
+          <option value="spread,ground">Mở cánh → Gập cánh</option>
+          <option value="ground,boarding">Gập cánh → Quỳ</option>
+          <option value="spread,boarding">Mở cánh → Quỳ</option>
+        </select>
+        <label class="between">Số khoảng mỗi chặng <input id="steps" type="number" min="2" max="30" value="8"></label>
+        <button class="primary" id="measure">Đo khoảng cách bề mặt</button>
+        <p class="help">Đo cả lớp ẩn tại từng mẫu. Có thể bỏ sót tiếp xúc giữa các mẫu. Giá trị 0 không cho biết độ xuyên.</p>
+        <div id="samples" hidden>
+          <div class="readout" id="minimum" role="status"></div>
+          <div class="between" id="plotCaption"><small>Khoảng cách (m)</small><small id="peak"></small></div>
+          <svg id="plot" viewBox="0 0 320 75" role="img" aria-label="Khoảng cách tại từng mẫu theo thời gian"></svg>
+          <input id="seek" aria-label="Mốc thời gian" type="range" min="0" step="1">
+          <div id="instant"></div>
+          <div class="pair"><button id="nearest">Đến cực tiểu</button><button id="saveMotion">Tải số đo</button></div>
+          <button id="returnPose">Về tư thế đã chọn</button>
+        </div>
+      </div>
+      <div id="project" hidden>
+        <h2>So sánh phiên bản</h2>
+        <p class="help">A là mốc đã ghim, ban đầu là bản gốc. B là cấu hình đang xem, kể cả thay đổi chưa áp dụng.</p>
+        <div class="pair"><button id="pin">Ghim B làm A</button><button id="unpin">A về bản gốc</button></div>
+        <div id="comparison"></div>
+        <h2>Mặt cắt theo trục thế giới</h2>
+        <div class="pair"><select id="axis" aria-label="Trục cắt"><option value="">Tắt mặt cắt</option><option value="x">Dọc X</option><option value="y">Ngang Y</option><option value="z">Dọc Z</option></select>
+        <output id="offsetLabel" for="offset"></output></div>
+        <input id="offset" aria-label="Vị trí mặt cắt" type="range" step="0.01" disabled>
+        <div id="assembly" class="readout"></div>
+        <p class="help">Mặt cắt chỉ hiện trong Dự án. Báo cáo tính cả lớp ẩn. GLB chứa trọn mô hình ở tư thế tĩnh.</p>
+        <div class="pair"><button id="openProject">Mở dự án</button><button id="saveProject">Lưu dự án</button></div>
+        <input id="projectFile" type="file" accept=".json,application/json" hidden>
+        <div class="pair"><button id="saveReport">Báo cáo JSON</button><button class="primary" id="saveGlb">Xuất GLB</button></div>
+        <p class="help">Áp dụng hoặc bỏ xem trước trước khi lưu, mở hay xuất. Mở dự án thay thế A, B và tùy chọn hiển thị.</p>
+      </div>
+      <footer><a href="./sandbox.html">Demo AABB</a><a href="../../Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html" target="_blank" rel="noopener">Viewer gốc ↗</a></footer>
+    </div>
+  </aside>
+</main>
+<script type="module" src="./src/app.mjs"></script>
+</body></html>
