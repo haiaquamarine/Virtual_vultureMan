@@ -1,6 +1,6 @@
 # Hướng dẫn triển khai Vulture Suite · I0–I8
 
-Đọc [quy ước](../AGENTS.md), [cách chạy](../README.md), [kiến trúc](ARCHITECTURE.md) và [checklist chính](INTEGRATION_STATUS.md) trước khi bắt đầu. **I0 là mốc duy nhất đã triển khai.** Mỗi mục sau I0 mô tả công việc tương lai. Chỉ làm mốc được yêu cầu, dùng tiêu chí ở cuối từng mục để quyết định có thể đánh dấu hoàn thành hay chưa.
+Đọc [quy ước](../AGENTS.md), [cách chạy](../README.md), [kiến trúc](ARCHITECTURE.md) và [checklist chính](INTEGRATION_STATUS.md) trước khi bắt đầu. Các mục dưới đây mô tả phạm vi và điều kiện nghiệm thu. Xem [kết quả chạy Suite và phép đo còn thiếu](SUITE_RELEASE.md) khi tiếp tục I8. Chỉ làm mốc được yêu cầu, dùng tiêu chí ở cuối từng mục để quyết định có thể đánh dấu hoàn thành hay chưa.
 
 | Mốc | Sản phẩm cần có | Phụ thuộc chính |
 |---|---|---|

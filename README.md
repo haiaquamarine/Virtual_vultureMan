@@ -1,6 +1,8 @@
 # Vulture Mk.II · Design & Simulation Suite
 
-**Nhánh `integration/vulture-suite` · I0 hoàn thành.** Ba ứng dụng chạy độc lập trong cùng một repo và đọc cùng viewer nền. Hãy mở đúng đường dẫn của từng ứng dụng. Giao diện chuyển chế độ thuộc I1. Thay đổi trong Studio chưa tự chuyển sang Explorer hay Flight.
+**Nhánh `integration/vulture-suite`** · [Hướng dẫn sử dụng và bài tập](docs/USER_GUIDE.md) · [Kiểm thử, checklist và giới hạn](docs/INTEGRATION_STATUS.md)
+
+Vulture Suite cho phép chọn bộ phận trong Explore, chỉnh sửa trong Design, đo lại và chốt hình học cho một chuyến bay Simulate. Dự án JSON lưu được phiên bản đang áp dụng, cấu hình A/B, ghi chú và bản ghi chuyến bay. Ba ứng dụng độc lập và viewer gốc vẫn dùng được qua đường dẫn riêng.
 
 ## Chạy từ mã nguồn
 
@@ -10,7 +12,18 @@ Trong thư mục chứa `apps/` và `Vulture_MkII_Jet_Variant/`, dùng Python 3 
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Trên Windows có thể thay `python` bằng `py`. Giữ terminal mở, dùng trình duyệt có WebGL 2 và chọn một trong các đường dẫn sau. Nhấn Ctrl+C để dừng máy chủ.
+Trên Windows có thể thay `python` bằng `py`. Giữ terminal mở và dùng trình duyệt có WebGL 2. Nhấn Ctrl+C để dừng máy chủ.
+
+### [Mở Vulture Suite](http://127.0.0.1:8000/apps/suite/)
+
+- **Explore** — tìm `cockpit.hatch.l2`, chọn nhóm và nhấn **Mở trong Design**.
+- **Design** — chọn nắp khoang lái, đặt tỉ lệ rộng X thành 1.2, nhấn **Áp dụng** rồi **Đo trong Explore**. Ở tư thế đứng mở cánh, kích thước X tăng từ khoảng 1,20 m lên 1,44 m.
+- **Simulate** — chọn **Chuyến mới** rồi chọn bản đã áp dụng. Khi quay lại chuyến cũ, nhấn **Tiếp tục**. Mỗi chuyến giữ riêng phiên bản hình học.
+- **Dự án** — lưu trước khi đóng tab. Bản nháp và lịch sử hoàn tác chỉ tồn tại trong phiên. Xem [các kiểu JSON hỗ trợ](docs/USER_GUIDE.md).
+
+### Dùng từng ứng dụng độc lập
+
+Dùng các trang dưới đây nếu muốn mở riêng một công cụ. Chỉnh sửa ở trang độc lập không tự đồng bộ sang Suite.
 
 | Ứng dụng | Mở trên máy của bạn | Thử ngay | Hướng dẫn |
 |---|---|---|---|
@@ -19,6 +32,16 @@ Trên Windows có thể thay `python` bằng `py`. Giữ terminal mở, dùng tr
 | Mechanical Design Studio | [Studio](http://127.0.0.1:8000/apps/mechanical/) | Chỉnh tỉ lệ rộng nắp khoang lái thành 1.1 rồi bỏ xem trước | [Thực hành](docs/MECHANICAL_USER_GUIDE.md) · [Chạy nhanh](docs/MECHANICAL_README.md) |
 
 Bản [Explorer HTML](apps/explorer/vulture-explorer.html) và [Flight HTML](apps/flight/offline.html) mở trực tiếp sau khi tải tệp gốc. Studio dùng localhost, kể cả khi chạy từ [gói ZIP riêng](docs/MECHANICAL_README.md). Nếu dùng ZIP Studio, chỉ đường dẫn Studio có sẵn. [Viewer gốc](Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html) vẫn mở độc lập.
+
+## Gói localhost
+
+Tải nhánh bằng **Code → Download ZIP** hoặc tạo gói gọn chứa Suite, ba ứng dụng, viewer, tài liệu, kiểm thử và công cụ từ gốc repo.
+
+```bash
+python apps/suite/tools/package.py Vulture-Suite.zip
+```
+
+Giải nén, vào thư mục `Vulture-Suite` rồi chạy máy chủ như trên. Có thể ngắt Internet khi chạy tại máy. Mở `index.html` của Suite bằng file:// sẽ thiếu quyền nạp module. Công cụ từ chối ghi đè ZIP đã tồn tại. Xem [cách kiểm tra bản phân phối](docs/SUITE_RELEASE.md).
 
 ## Phát triển
 

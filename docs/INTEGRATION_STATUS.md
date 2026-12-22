@@ -5,14 +5,42 @@ Cập nhật ngày 22/12/2026 · Nhánh `integration/vulture-suite`. Xem [hướ
 ## Checklist chính
 
 - [x] I0 · Tập hợp ba bản nguồn trên nền chung và kiểm tra hồi quy độc lập.
-- [ ] I1 · Tạo khung ứng dụng, điều hướng, trạng thái tải và phục hồi khi lỗi.
-- [ ] I2 · Quản lý vòng đời, đầu vào, phiên tạm dừng và tài nguyên.
-- [ ] I3 · Xác minh nguồn, tạo rig riêng và ánh xạ chi tiết hai chiều.
-- [ ] I4 · Nối lựa chọn, áp dụng và đo lại giữa Explorer với Studio.
-- [ ] I5 · Dùng bản thiết kế đã chốt cho chuyến bay mới.
-- [ ] I6 · Lưu, mở dự án và tương thích định dạng cũ.
-- [ ] I7 · Hoàn thiện giao diện, bàn phím, cảm ứng và khả năng truy cập.
-- [ ] I8 · Đo trên thiết bị thật, kiểm thử hồi quy và phát hành.
+- [x] I1 · Tạo khung ứng dụng, điều hướng, trạng thái tải và phục hồi khi lỗi.
+- [x] I2 · Quản lý vòng đời, đầu vào, phiên tạm dừng và tài nguyên.
+- [x] I3 · Xác minh nguồn, tạo rig riêng và ánh xạ chi tiết hai chiều.
+- [x] I4 · Nối lựa chọn, áp dụng và đo lại giữa Explorer với Studio.
+- [x] I5 · Dùng bản thiết kế đã chốt cho chuyến bay mới.
+- [x] I6 · Lưu, mở dự án và tương thích định dạng cũ.
+- [x] I7 · Hoàn thiện giao diện, bàn phím, cảm ứng và khả năng truy cập.
+- [ ] I8 · Đã có bản thử và bộ đo. Chờ kiểm chứng trên GPU và thiết bị thật trước khi nghiệm thu.
+  - [x] Đối chiếu SHA-256, 99 kiểm thử cũ, 10 kiểm thử Suite và danh mục M1.
+  - [x] Chạy Playwright, theo dõi 30 lượt chuyển, thử tệp lớn và kiểm tra hai cần cảm ứng giả lập.
+  - [x] Tạo, giải nén và chạy ZIP localhost khi chặn yêu cầu bên ngoài. Giữ các định dạng phân phối độc lập.
+  - [ ] Đo và ghi cấu hình máy, GPU thật, trình duyệt, FPS, tải trang, chuyển chế độ, bộ nhớ và kết quả đối chiếu với bản độc lập.
+  - [ ] Thử trên điện thoại và tay cầm thật, xử lý mọi điểm chưa đạt rồi mới chốt bản phát hành.
+
+## Nhật ký tích hợp I1–I8 · 22/12/2026
+
+Mốc xuất phát là [I0](https://github.com/haiaquamarine/Virtual_vultureMan/commit/324312eebf1c65e2776295fd6e302494ccbfcdbf). Chỉ thêm mã tại [apps/suite](../apps/suite/index.html) và [shared](../shared/rig.mjs) cùng tài liệu. Viewer, các tài nguyên nền và 90 tệp thuộc ba ứng dụng độc lập giữ nguyên. Xem [báo cáo thử và cách chạy lại](SUITE_RELEASE.md) cùng [bài tập thực hành](USER_GUIDE.md).
+
+| Giai đoạn | Kết quả và bằng chứng |
+|---|---|
+| I1 | [Khung Suite](../apps/suite/src/app.mjs) mở ba chế độ trên cùng tab. Đã thử hash sai, hủy khi đo, mất tệp, quay lại, thử lại, WebGL 2 bị chặn, khóa lưu trữ và bấm nhanh. |
+| I2 | [Bộ điều phối](../apps/suite/src/mode-manager.mjs) gỡ frame cũ, giữ camera và lựa chọn Explorer, lịch sử và bản nháp Studio, clock live và preview ở trạng thái tạm dừng. Đã thử rời khi giữ ↑, quay lại, kiểm tra tick không nhảy và tiếp tục. Đã chạy 30 lượt chuyển. |
+| I3 | [Ánh xạ](../shared/parts.mjs) trên tám tư thế và rig mới. Đủ 882 mesh cấu trúc, 251 nhóm Explorer, 451 nhóm Studio, 107 nhóm một–nhiều, 7 vỏ được sửa. Có ca trùng, ID lạ, sai nguồn và CRLF. |
+| I4 | Giữ đúng đích khi có ID mesh. Khi chọn nhóm cha, cho chọn chi tiết con và báo chỉ đọc. Thử hệ số 1.2 trên nắp khoang. Nháp giữ nguyên số đo. Áp dụng rồi hoàn tác cho kết quả X xấp xỉ 1,20 → 1,44 → 1,20 m. Làm lại thành công. |
+| I5 | Gắn [phiên bay](../shared/session.mjs) với phiên bản gốc hoặc bản đã áp dụng theo lựa chọn khi bắt đầu chuyến mới. So cùng chuỗi lệnh trên hai bản qua mặt đất, treo, hành trình và hạ cánh. Không đổi tick, trạng thái, hướng, vị trí hay cổng ở các điểm đối chiếu. |
+| I6 | [Dự án v1](../shared/workspace.mjs) lưu và mở lại ghi chú tiếng Việt, lựa chọn, A/B, tư thế, lớp, mặt cắt và replay. Thử nhập định dạng cũ, hủy thay thế, JSON sai, dữ liệu bị cấm, ID lạ và dung lượng vượt giới hạn. |
+| I7 | Quy trình đầy đủ trên Chromium 1440×900 và 390×844 giả lập. Đã thử xoay ngang 844×390, zoom CSS 125%, thao tác phím, hai cần đồng thời và khôi phục sau lỗi. Phần cứng thật thuộc I8. |
+| I8 | Đóng gói và kiểm tra cục bộ, đo thử WebGL phần mềm. Xem các tiêu chí chưa đạt ở trên. |
+
+### Vấn đề cần theo dõi
+
+- **Flight độc lập** tái hiện lỗi Space ngay sau khi đóng hộp đổi phím ở dòng 106. Lượt đầu 6/7 kịch bản độc lập đạt, chạy lại riêng kịch bản Flight với Playwright slowMo 120 ms thì đạt. Điểm nối trong Suite xử lý tình huống focus này, kiểm thử Suite đạt ở tốc độ thường. Mã Flight độc lập vẫn giữ nguyên. Không xem lượt chạy chậm là bằng chứng đã sửa lỗi trong ứng dụng gốc.
+- **Thời gian chuyển** có thể dài do dựng lại cảnh WebGL. Thời gian tải và FPS trên SwiftShader chịu ảnh hưởng mạnh của tải CPU. Chưa có kết quả phần cứng để đóng I8. Mục E6 cũ vẫn mở.
+- **Phạm vi lưu** gồm bản áp dụng và một bản ghi live tối đa 10 phút. Khi tải lại, bản nháp, undo, phiên trực tiếp và thời điểm phát lại không được phục hồi. Hãy lưu JSON trước khi đóng. Nếu đổi bộ phận lắp thay thế ngoài danh mục chuẩn, quay lại cấu hình gốc để đối chiếu.
+- **Bảo trì** phụ thuộc mã băm và điểm nối của I0. Khi cập nhật ứng dụng gốc cần kiểm tra lại adapter. Chưa có HTML Suite tự chứa. Gói Suite dùng localhost. Hai bản HTML và ZIP Studio vẫn có cách mở riêng.
+
 
 ## I0 · Mốc tham chiếu
 
@@ -51,7 +79,7 @@ Dùng Node.js 24.24.0, Python 3, Playwright và Chromium 143.0.7499.0 chạy Web
 
 Tổng cộng bảy kịch bản trình duyệt gốc. Lượt đầu đạt sáu, kịch bản Flight còn lại đạt khi chạy lại. Hai kích thước sử dụng là 1440×900 và 390×844. Kịch bản ngoại tuyến Flight dùng riêng 390×844. Kiểm tra viewer nền được thực hiện riêng ở 1024×768.
 
-## Vấn đề còn mở và giới hạn
+## Ghi nhận tại I0 · lịch sử trước khi tích hợp
 
 1. **Flight, phím Space sau khi đóng Đổi phím.** Lần đầu chạy [browser-smoke.cjs](../apps/flight/tools/browser-smoke.cjs#L106) ở 1440×900, trạng thái là “Đang chờ” thay vì “Tạm dừng”. Cùng kịch bản đạt khi chạy lại với Playwright slowMo 80 ms và đạt thêm một lần ở tốc độ mặc định. Chưa xác định nguyên nhân. Khi làm I2, theo dõi thời điểm dialog đóng, focus trở về canvas, clock.suspended và phím Space. Chưa thay đổi mã hoặc nới điều kiện kiểm thử.
 2. **Thiết bị thật.** Kích thước 390×844 mô phỏng cảm ứng. Chưa đo GPU, FPS hoặc kiểm tra cảm ứng, tay cầm trên thiết bị thật. Giữ mở [mục E6](EXPLORER_DEVELOPMENT_GUIDE.md#8-tiến-độ) và đánh giá lại ở I8.

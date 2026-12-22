@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vulture Mk.II · Suite</title>
+<link rel="stylesheet" href="suite.css">
+<script type="module" src="src/app.mjs"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 44 32" width="38" height="28" fill="currentColor" aria-hidden="true"><path d="M0 2 17 7 22 16 27 7 44 2 38 10 30 12 22 26 14 12 6 10Z"/><path d="M6 14 13 16 22 29 31 16 38 14 22 32Z"/></svg>VULTURE <small>Mk.II</small></div>
+  <nav aria-label="Chế độ làm việc">
+    <button data-mode="explore" aria-keyshortcuts="Alt+1"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>Explore</button>
+    <button data-mode="design" aria-keyshortcuts="Alt+2"><svg viewBox="0 0 24 24"><path d="M3 6h9m4 0h5M3 18h4m4 0h10"/><circle cx="14" cy="6" r="2.5"/><circle cx="9" cy="18" r="2.5"/></svg>Design</button>
+    <button data-mode="simulate" aria-keyshortcuts="Alt+3"><svg viewBox="0 0 24 24"><path d="m2 11 20-9-8 20-3-9zM11 13 22 2"/></svg>Simulate</button>
+  </nav>
+  <button id="project" aria-haspopup="dialog">Dự án <span aria-hidden="true">⌄</span></button>
+</header>
+<section class="bar" aria-label="Thao tác liên chế độ">
+  <span id="version" role="status">Đang mở…</span>
+  <button id="transfer" disabled>Mở trong Design</button>
+  <button id="newFlight" hidden>Chuyến mới</button>
+</section>
+<main id="host"></main>
+<section id="overlay" role="status">
+  <p id="message">Đang nạp mô hình…</p>
+  <button id="retry" hidden>Thử lại</button>
+  <button id="back" hidden>Quay lại</button>
+</section>
+<dialog id="files" aria-labelledby="heading">
+  <div class="row"><h2 id="heading">Dự án Suite</h2><button aria-label="Đóng" id="close">×</button></div>
+  <p id="summary"></p>
+  <div class="actions">
+    <button id="save">Lưu dự án</button><button id="open">Mở / nhập JSON</button>
+    <button id="new">Tạo mới</button><button id="replay">Phát bản ghi đã lưu</button>
+  </div>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+  <p id="notice" role="alert"></p>
+  <p>Lưu bản đã áp dụng, A/B, ghi chú, mặt cắt và lệnh bay (tối đa 10 phút). Bản nháp, hoàn tác và phiên bay trực tiếp chỉ giữ trong tab này.</p>
+  <details><summary>Phím tắt và cách dùng</summary>
+    <p>Alt + 1 / 2 / 3 đổi chế độ. Alt + P mở Dự án. Nhấn Tab để chuyển giữa các nút, Esc để đóng.</p>
+    <p>Chọn một bộ phận ở Explore, mở trong Design, chỉnh và áp dụng. Quay lại để đo hoặc chọn Chuyến mới trong Simulate. Khi quay lại chuyến cũ, nhấn Tiếp tục.</p>
+    <p>Nhập dự án Suite, thiết kế v2, dự án Studio, báo cáo Explorer v1 (ghi chú và mặt cắt) hoặc replay v3. Tệp nhập mở thành dự án riêng.</p>
+  </details>
+</dialog>
+<dialog id="choices" aria-labelledby="question">
+  <h2 id="question"></h2><p id="explain"></p>
+  <div id="options"></div><button id="cancel">Hủy</button>
+</dialog>
+</body>
+</html>
