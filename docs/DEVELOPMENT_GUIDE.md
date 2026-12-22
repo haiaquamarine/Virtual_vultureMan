@@ -25,12 +25,16 @@ Khác Model Explorer: Explorer chủ yếu đọc và quan sát phiên bản geo
 apps/mechanical/
   index.html           # demo AABB trừu tượng
   src/geometry.mjs     # primitive AABB validation + relation
+  src/ids.mjs          # ID theo chức năng, bên và vị trí trên rig
+  src/schema.mjs       # kiểm tra dữ liệu M1 phiên bản 1
+  src/rig-adapter.mjs  # đọc cây và đối chiếu đăng ký theo lớp
+  src/transforms.mjs   # ma trận cục bộ, thế giới và đơn vị
+  tools/baseline.mjs   # chạy bản viewer đã kiểm tra trong Node
+  tools/inventory.mjs  # báo cáo M1
+  tools/browser-smoke.cjs
   tests/
-  # module dự kiến M1+
-  src/schema.mjs
-  src/rig-adapter.mjs
+  # Dự kiến từ M2 trở đi
   src/parameters.mjs
-  src/transforms.mjs
   src/constraints.mjs
   src/clearance.mjs
   src/sweep.mjs
@@ -60,20 +64,42 @@ Pipeline: load config -> validate -> apply/preview to rig adapter -> update hier
 - Regression: 8 pose, layer, camera fit, transition, boarding foot contact và keyframe; đảm bảo baseline viewer nguyên trạng. Test desktop/mobile.
 - Báo cáo phân biệt broad-phase candidate và thực sự giao cắt; không tuyên bố độ bền/an toàn, không biến tolerance hiển thị thành clearance chế tạo.
 
-## 7. Prompt sử dụng Codex
+## 7. Prompt đã dùng cho M1
 "Đọc AGENTS.md, README, docs/DEVELOPMENT_GUIDE.md trên feature/mechanical-design-studio. Thực hiện M1 duy nhất: inventory geometry + hierarchy, stable semantic IDs, schema versioned và discrepancy register; test validation. Không sửa viewer nền, không tự chọn số liệu canonical khi còn mâu thuẫn, chưa làm M2. Cập nhật hướng dẫn và báo những điểm chưa xác minh."
 Sau đó giao M2, M3 ... từng phiên riêng.
 
 ## 8. Tiến độ
 - [x] M0: seed AABB demo + kiểm thử.
-- [ ] M1: inventory / schema.
+- [x] M1 hoàn thành [kiểm kê rig](M1_INVENTORY.md), ID ổn định, schema phiên bản 1 và [sổ sai khác](M1_DISCREPANCIES.md).
 - [ ] M2: chỉnh sửa tham số.
 - [ ] M3: broad phase.
 - [ ] M4: sweep / narrow phase.
 - [ ] M5: report và export.
 - [ ] M6: release.
 
-### Xác minh seed
-- Unit test: 4/4 đạt (Node.js v24 trong môi trường tạo nhánh).
-- JavaScript của HTML: đã kiểm tra cú pháp module.
-- Browser trực tiếp: chưa xác minh; môi trường test thiếu binary Chromium. Chạy smoke test giao diện trên máy local trước giai đoạn tiếp theo.
+### Xác minh M1
+
+- [x] Đối chiếu 974 mesh đăng ký theo L0–L3, gồm 882 mesh hình học đang gắn, 82 hiệu ứng và 10 mesh dự phòng rời. Báo cáo có 100 khớp, 6 nhóm phụ và 451 nhóm chi tiết.
+- [x] 16/16 kiểm thử Node.js 24.24.0 đạt, bao gồm 4 bài M0. Đã kiểm tra ID khi đảo thứ tự, đủ 8 tư thế, lớp ẩn, đơn vị, ma trận hai chiều, nút cha thiếu, chu trình, phạm vi và dữ liệu sai.
+- [x] Chromium 143.0.7499.0 ở 1440×900 và 390×844 giả lập cảm ứng qua kiểm tra demo M0, mở viewer, đổi tư thế, camera, lớp và thêm mốc động tác. Không ghi nhận lỗi console trong hai lượt.
+- [x] Đối chiếu báo cáo tự sinh và mã băm viewer. Không thay đổi viewer, đặc tả hay trang mẫu M0.
+
+### Hợp đồng dữ liệu M1
+
+`designVersion = 1` là phiên bản đầu tiên của cấu trúc kiểm kê. Không có cấu hình M0 để chuyển đổi. Bộ đọc từ chối phiên bản khác, không tự sửa dữ liệu. Việc chuyển đổi cấu hình chỉnh sửa nằm ngoài M1.
+
+- `source` ở gốc chứa đường dẫn và SHA-256 của viewer. Giá trị `viewer` trên mỗi nút và chi tiết tham chiếu nguồn đó. Không trộn số liệu đặc tả vào cây thực.
+- `joints` là các khớp do viewer đăng ký trong `moving`. `frames` là nhóm phụ cần giữ để dựng đúng cây. Chỉ `body.root` có cha rỗng. `anchor` là neo khai báo. `restTransform` tương đối với cha, `worldRest` bằng ma trận thế giới của cha nhân ma trận cục bộ. Mỗi ma trận gồm 16 số theo thứ tự cột của Three.js.
+- ID dựa vào tên nút, chức năng, bên và vị trí đã khai báo. Ví dụ `WingJet-1_9.2` thành `wing.left.jet.s9p2`. Không dùng UUID, thứ tự phần tử con hay tọa độ khi đang chuyển động.
+- `parts` nhóm mesh theo ID cha, lớp và vai trò. Mỗi mesh có loại hình học, số đỉnh, số tam giác và ma trận cục bộ ban đầu. `editableProps` và `constraints` phải rỗng. Giới hạn thanh chỉnh góc chỉ là dữ liệu quan sát.
+- [Sổ sai khác](M1_DISCREPANCIES.md) ghi các vấn đề chưa giải quyết, phạm vi quan sát và nguồn cần duyệt. M2–M6 chưa triển khai.
+
+Chạy các lệnh từ gốc repo. Ba lệnh đầu chỉ cần Node.js 20 trở lên.
+
+```bash
+node --test apps/mechanical/tests/*.test.mjs
+node apps/mechanical/tools/inventory.mjs --check
+node apps/mechanical/tools/inventory.mjs --json
+```
+
+Để kiểm thử giao diện tùy chọn, khởi động `python -m http.server 8000`, sau đó chạy `node apps/mechanical/tools/browser-smoke.cjs` trong terminal có Playwright và Chromium. Công cụ dùng ngữ cảnh trình duyệt tạm để kiểm tra mốc động tác.
