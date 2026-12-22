@@ -19,6 +19,21 @@ Cập nhật ngày 22/12/2026 · Nhánh `integration/vulture-suite`. Xem [hướ
   - [ ] Đo và ghi cấu hình máy, GPU thật, trình duyệt, FPS, tải trang, chuyển chế độ, bộ nhớ và kết quả đối chiếu với bản độc lập.
   - [ ] Thử trên điện thoại và tay cầm thật, xử lý mọi điểm chưa đạt rồi mới chốt bản phát hành.
 
+## Kiểm tra hướng dẫn sử dụng · 22/12/2026
+
+- [x] Đối chiếu nút, tham số, phím, loại tệp và giới hạn lưu với mã trên nhánh tích hợp. Bổ sung [ba bài liên chế độ](USER_GUIDE.md#muc-luc) và sáu ảnh chụp từ giao diện Suite.
+- [x] Chạy `node --test apps/*/tests/*.test.mjs` tại gốc repo, đạt 109/109. Chạy `sha256sum Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html` trước và sau, trùng mốc I0.
+- [x] Kết xuất bằng `pandoc -f gfm -t html --no-highlight docs/USER_GUIDE.md`. Kiểm tra 26 liên kết đến 14 vị trí trong bài, 6 ảnh và 5 đường dẫn localhost. Kiểm tra liên kết tương đối trong nhóm tài liệu gốc và `docs/`, 341 lượt đều có đích.
+- [x] Mở `/apps/suite/` qua `python -m http.server 8000 --bind 127.0.0.1` (đổi cổng khi cần). Dùng Playwright trên Chromium với SwiftShader để đối chiếu các bước chính dưới đây.
+
+| Bài | Kết quả quan sát trên Suite |
+|---|---|
+| [1 · Nắp khoang](USER_GUIDE.md#bai-1) | X là 1,200 → 1,440 → 1,200 m. Khi hoàn tác, chuyến bay giữ bản 1 trong dự án bản 2. Lưu và mở lại tệp, phát từ đầu và đọc lại ghi chú tiếng Việt thành công. Khi kiểm thử mở lại ngay trong Simulate, cần chờ khung cũ được thay và trạng thái phát lại xuất hiện trước khi đọc giao diện. |
+| [2 · Nắp và bệ cửa](USER_GUIDE.md#bai-2) | Chọn bệ cửa từ nhóm eo, đo 17 mẫu mỗi lần và đổi riêng góc nắp từ 0 sang 0,1 rad. Khoảng cách ở 3 s đổi từ 0,9597846 thành 0,9535649 m. Khởi chạy Bay mẫu với bản 1. |
+| [3 · Hai bên và bốn cổng](USER_GUIDE.md#bai-3) | Áp dụng hai màu giáp cẳng chân, trở về Explore rồi tạo chuyến với bản 1. Dùng ↑, W, D, S, A, L ở hướng 000°, giao diện báo hoàn tất và hạ cánh tại sân. |
+
+Lần cập nhật này chỉ thay tài liệu và ảnh minh họa trên nhánh. Gói ZIP đã phát hành giữ nguyên. Chưa kiểm tra trên GPU, điện thoại hoặc tay cầm thật trong lượt này. Giữ nguyên trạng thái I8.
+
 ## Nhật ký tích hợp I1–I8 · 22/12/2026
 
 Mốc xuất phát là [I0](https://github.com/haiaquamarine/Virtual_vultureMan/commit/324312eebf1c65e2776295fd6e302494ccbfcdbf). Chỉ thêm mã tại [apps/suite](../apps/suite/index.html) và [shared](../shared/rig.mjs) cùng tài liệu. Viewer, các tài nguyên nền và 90 tệp thuộc ba ứng dụng độc lập giữ nguyên. Xem [báo cáo thử và cách chạy lại](SUITE_RELEASE.md) cùng [bài tập thực hành](USER_GUIDE.md).
