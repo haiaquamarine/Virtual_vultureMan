@@ -2,6 +2,8 @@
 
 Cập nhật ngày 22/12/2026 · Nhánh `integration/vulture-suite`. Xem [hướng dẫn và tiêu chí từng mốc](DEVELOPMENT_GUIDE.md), [kiến trúc đề xuất](ARCHITECTURE.md) và [hướng dẫn sử dụng](USER_GUIDE.md).
 
+> Trên nhánh `feature/vulture-mkiii-cinematic`, xem [checklist C0–C10 và kết quả đối chiếu C0](CINEMATIC_STATUS.md). Mốc xuất phát là [c608090](https://github.com/haiaquamarine/Virtual_vultureMan/commit/c60809064721188fe801bb2c5e1b7f26e5f433f7). Checklist I bên dưới giữ nguyên trạng thái của nhánh nguồn.
+
 ## Checklist chính
 
 - [x] I0 · Tập hợp ba bản nguồn trên nền chung và kiểm tra hồi quy độc lập.

@@ -1,0 +1,356 @@
+{
+  "source": {
+    "path": "Vulture_MkII_Jet_Variant/viewers/vulture_mkii.html",
+    "sha256": "4ee3e97e854eefbc8de4aa4104afbe208894b7319338a1deda33bdb0b803ac59"
+  },
+  "units": "m",
+  "axes": [
+    "+X right",
+    "+Y up",
+    "+Z forward"
+  ],
+  "totals": {
+    "joints": 100,
+    "auxiliaryFrames": 6,
+    "explorerGroups": 251,
+    "studioGroups": 451,
+    "structuralMeshes": 882,
+    "triangles": 44858,
+    "materialInstances": 42,
+    "effects": 82,
+    "detached": 10
+  },
+  "editableIds": [
+    "body.waist.l2.cabin-roof",
+    "body.waist.l2.door-sill",
+    "cockpit.hatch.l2.breastplate",
+    "leg.left.foot.l2.foot-shell",
+    "leg.left.knee.l2.shin-armor",
+    "leg.right.foot.l2.foot-shell",
+    "leg.right.knee.l2.shin-armor"
+  ],
+  "byLayer": {
+    "L2": {
+      "meshes": 541,
+      "triangles": 29994
+    },
+    "L3": {
+      "meshes": 16,
+      "triangles": 292
+    },
+    "L0": {
+      "meshes": 150,
+      "triangles": 4872
+    },
+    "L1": {
+      "meshes": 175,
+      "triangles": 9700
+    }
+  },
+  "byGeometry": {
+    "CylinderGeometry": {
+      "meshes": 302,
+      "triangles": 12032
+    },
+    "BufferGeometry": {
+      "meshes": 280,
+      "triangles": 19590
+    },
+    "BoxGeometry": {
+      "meshes": 281,
+      "triangles": 3372
+    },
+    "SphereGeometry": {
+      "meshes": 19,
+      "triangles": 9864
+    }
+  },
+  "byOwner": {
+    "cockpit": {
+      "meshes": 29,
+      "triangles": 582
+    },
+    "body": {
+      "meshes": 83,
+      "triangles": 3268
+    },
+    "head": {
+      "meshes": 13,
+      "triangles": 600
+    },
+    "wing": {
+      "meshes": 500,
+      "triangles": 26672
+    },
+    "arm": {
+      "meshes": 30,
+      "triangles": 2968
+    },
+    "tail": {
+      "meshes": 93,
+      "triangles": 3728
+    },
+    "leg": {
+      "meshes": 134,
+      "triangles": 7040
+    }
+  },
+  "poses": {
+    "spread": {
+      "full": {
+        "min": [
+          -9.921417,
+          0,
+          -2.409001
+        ],
+        "max": [
+          9.921417,
+          8.90845,
+          1.285
+        ],
+        "size": [
+          19.842833,
+          8.90845,
+          3.694001
+        ]
+      },
+      "wingBoxSpan": 15.062538,
+      "wingFrameSpan": 18.701449,
+      "rightmost": "wing.right.jet.s11.l2.jet-feather",
+      "anklePins": [
+        {
+          "pin": "leg.left.ankle.l1.unnamed-cylinder-geometry",
+          "shaftGap": 0,
+          "nearest": {
+            "id": "leg.left.ankle.l0.unnamed-buffer-geometry",
+            "gap": 0.038012
+          }
+        },
+        {
+          "pin": "leg.right.ankle.l1.unnamed-cylinder-geometry",
+          "shaftGap": 0,
+          "nearest": {
+            "id": "leg.right.ankle.l0.unnamed-buffer-geometry",
+            "gap": 0.038012
+          }
+        }
+      ]
+    },
+    "ground": {
+      "full": {
+        "min": [
+          -4.137687,
+          0,
+          -5.759861
+        ],
+        "max": [
+          4.137687,
+          7.863,
+          1.495952
+        ],
+        "size": [
+          8.275373,
+          7.863,
+          7.255813
+        ]
+      },
+      "wingBoxSpan": 6.518804,
+      "wingFrameSpan": 7.770599,
+      "rightmost": "wing.right.jet.s4.l2.jet-feather",
+      "anklePins": [
+        {
+          "pin": "leg.left.ankle.l1.unnamed-cylinder-geometry",
+          "shaftGap": 0,
+          "nearest": {
+            "id": "leg.left.ankle.l0.unnamed-buffer-geometry",
+            "gap": 0.038012
+          }
+        },
+        {
+          "pin": "leg.right.ankle.l1.unnamed-cylinder-geometry",
+          "shaftGap": 0,
+          "nearest": {
+            "id": "leg.right.ankle.l0.unnamed-buffer-geometry",
+            "gap": 0.038012
+          }
+        }
+      ]
+    },
+    "boarding": {
+      "full": {
+        "min": [
+          -4.081146,
+          0,
+          -3.464643
+        ],
+        "max": [
+          4.081146,
+          6.257941,
+          4.458825
+        ],
+        "size": [
+          8.162292,
+          6.257941,
+          7.923468
+        ]
+      },
+      "wingBoxSpan": 6.518804,
+      "wingFrameSpan": 7.673806,
+      "rightmost": "wing.right.jet.s4.l2.unnamed-box-geometry",
+      "anklePins": [
+        {
+          "pin": "leg.left.ankle.l1.unnamed-cylinder-geometry",
+          "shaftGap": 0,
+          "nearest": {
+            "id": "leg.left.ankle.l0.unnamed-buffer-geometry",
+            "gap": 0.038012
+          }
+        },
+        {
+          "pin": "leg.right.ankle.l1.unnamed-cylinder-geometry",
+          "shaftGap": 0,
+          "nearest": {
+            "id": "leg.right.ankle.l0.unnamed-buffer-geometry",
+            "gap": 0.038012
+          }
+        }
+      ],
+      "stepY": [
+        [
+          1.624538,
+          1.809584
+        ],
+        [
+          1.909844,
+          2.073592
+        ]
+      ],
+      "sillY": [
+        [
+          2.101807,
+          2.239888
+        ]
+      ],
+      "kneeY": [
+        [
+          0,
+          0.122765
+        ],
+        [
+          0,
+          0.122765
+        ]
+      ]
+    },
+    "vtol": {
+      "full": {
+        "min": [
+          -10.107991,
+          2.77665,
+          -2.046897
+        ],
+        "max": [
+          10.107991,
+          10.505537,
+          3.298815
+        ],
+        "size": [
+          20.215982,
+          7.728887,
+          5.345712
+        ]
+      },
+      "wingBoxSpan": 15.11413,
+      "wingFrameSpan": 19.054054,
+      "rightmost": "wing.right.jet.s11.l2.jet-feather"
+    },
+    "cruise": {
+      "full": {
+        "min": [
+          -10.362865,
+          5.047154,
+          -4.382069
+        ],
+        "max": [
+          10.362865,
+          8.090028,
+          3.018241
+        ],
+        "size": [
+          20.725731,
+          3.042875,
+          7.400309
+        ]
+      },
+      "wingBoxSpan": 15.446706,
+      "wingFrameSpan": 19.532147,
+      "rightmost": "wing.right.jet.s11.l2.jet-feather"
+    },
+    "dive": {
+      "full": {
+        "min": [
+          -2.813508,
+          0.56158,
+          5.888533
+        ],
+        "max": [
+          2.813508,
+          5.363224,
+          15.092366
+        ],
+        "size": [
+          5.627015,
+          4.801645,
+          9.203833
+        ]
+      },
+      "wingBoxSpan": 4.830763,
+      "wingFrameSpan": 5.16966,
+      "rightmost": "wing.right.jet.s4.l2.unnamed-box-geometry"
+    },
+    "falcon": {
+      "full": {
+        "min": [
+          -3.123329,
+          3.515,
+          12.182333
+        ],
+        "max": [
+          3.123329,
+          6.003732,
+          21.863
+        ],
+        "size": [
+          6.246658,
+          2.488732,
+          9.680667
+        ]
+      },
+      "wingBoxSpan": 5.558765,
+      "wingFrameSpan": 5.703383,
+      "rightmost": "wing.right.jet.s4.l2.unnamed-box-geometry"
+    },
+    "mantle": {
+      "full": {
+        "min": [
+          -2.342491,
+          3.515,
+          14.288141
+        ],
+        "max": [
+          2.342491,
+          6.631698,
+          22.689565
+        ],
+        "size": [
+          4.684982,
+          3.116698,
+          8.401424
+        ]
+      },
+      "wingBoxSpan": 4.565223,
+      "wingFrameSpan": 4.565223,
+      "rightmost": "wing.right.inner.l2.ventral-plate"
+    }
+  }
+}

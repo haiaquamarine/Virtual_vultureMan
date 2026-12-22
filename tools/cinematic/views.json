@@ -1,0 +1,10 @@
+{
+  "spread": ["front", "top", "wingRoot", "wingElbow", "wingTip", "ankle", "tail", "arm"],
+  "ground": ["front", "side"],
+  "boarding": ["front", "cockpit", "side"],
+  "vtol": ["front"],
+  "cruise": ["front", "rear"],
+  "dive": ["front"],
+  "falcon": ["front", "side"],
+  "mantle": ["front"]
+}

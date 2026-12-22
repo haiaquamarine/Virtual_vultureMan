@@ -1,6 +1,12 @@
-# Vulture Mk.II · Design & Simulation Suite
+# Vulture Mk.III · Cinematic
 
-**Nhánh `integration/vulture-suite`** · [Hướng dẫn sử dụng và bài tập](docs/USER_GUIDE.md) · [Kiểm thử, checklist và giới hạn](docs/INTEGRATION_STATUS.md)
+**Nhánh `feature/vulture-mkiii-cinematic`** · [Lộ trình C0–C10](docs/CINEMATIC_DEVELOPMENT_GUIDE.md) · [Checklist và kiểm thử](docs/CINEMATIC_STATUS.md)
+
+C0 ghi lại hình dáng, kích thước và các điểm cơ khí cần làm rõ trước khi nâng cấp. Xem [hồ sơ Mk.II](docs/cinematic/C0_BASELINE.md) và [20 ảnh tham chiếu](docs/cinematic/reference/README.md). C1 chưa bắt đầu. Các lệnh bên dưới vẫn mở Vulture Suite với mô hình Mk.II. Dùng bản tải đầy đủ của nhánh để chạy công cụ C0.
+
+## Vulture Mk.II · Design & Simulation Suite
+
+**Nguồn `integration/vulture-suite` tại [c608090](https://github.com/haiaquamarine/Virtual_vultureMan/commit/c60809064721188fe801bb2c5e1b7f26e5f433f7)** · [Hướng dẫn sử dụng và bài tập](docs/USER_GUIDE.md) · [Kiểm thử, checklist và giới hạn](docs/INTEGRATION_STATUS.md)
 
 Vulture Suite cho phép chọn bộ phận trong Explore, chỉnh sửa trong Design, đo lại và chốt hình học cho một chuyến bay Simulate. Dự án JSON lưu được phiên bản đang áp dụng, cấu hình A/B, ghi chú và bản ghi chuyến bay. Ba ứng dụng độc lập và viewer gốc vẫn dùng được qua đường dẫn riêng.
 
