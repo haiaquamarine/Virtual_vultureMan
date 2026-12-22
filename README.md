@@ -2,6 +2,8 @@
 
 Nhánh `feature/mechanical-design-studio` phát triển từ `d2be832`. Studio cho chỉnh thử 7 chi tiết, tìm các cặp hộp bao chồng lấn, đo khoảng cách giữa hai nhóm theo chuyển động, so sánh hai cấu hình và xuất mô hình GLB. Viewer nền vẫn mở độc lập và không bị ghi đè khi chỉnh sửa.
 
+**[Hướng dẫn sử dụng Mechanical Design Studio](docs/USER_GUIDE.md)** có 8 bài thực hành kèm kết quả đối chiếu, từ mở ứng dụng và chỉnh nắp khoang lái đến đo chuyển động, so sánh A/B, lưu dự án và xuất GLB.
+
 ## Chạy Studio
 
 Từ thư mục gốc của repo, chạy lệnh sau với Python 3.
