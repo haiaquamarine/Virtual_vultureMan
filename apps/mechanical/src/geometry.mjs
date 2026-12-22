@@ -1,5 +1,5 @@
 // Axis-aligned world-space boxes of abstract components, not mesh collision.
-const finite3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
+const finite3=a=>Array.isArray(a)&&a.length===3&&[...a].every(Number.isFinite);
 export function validateBox(b){
   if(!b||!finite3(b.min)||!finite3(b.max)||b.min.some((x,i)=>x>=b.max[i]))throw TypeError('Expected nondegenerate finite AABB');
   return true;

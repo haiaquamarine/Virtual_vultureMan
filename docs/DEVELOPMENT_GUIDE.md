@@ -23,7 +23,9 @@ Khác Model Explorer: Explorer chủ yếu đọc và quan sát phiên bản geo
 ## 4. Kiến trúc
 ```
 apps/mechanical/
-  index.html           # demo AABB trừu tượng
+  index.html           # Studio M2–M3
+  studio.css
+  sandbox.html         # demo AABB trừu tượng M0
   src/geometry.mjs     # primitive AABB validation + relation
   src/ids.mjs          # ID theo chức năng, bên và vị trí trên rig
   src/schema.mjs       # kiểm tra dữ liệu M1 phiên bản 1
@@ -31,18 +33,25 @@ apps/mechanical/
   src/transforms.mjs   # ma trận cục bộ, thế giới và đơn vị
   tools/baseline.mjs   # chạy bản viewer đã kiểm tra trong Node
   tools/inventory.mjs  # báo cáo M1
+  src/viewer-hooks.mjs # xác minh nguồn và đọc cây ban đầu
+  src/viewer.mjs       # khởi tạo bản riêng trong trình duyệt
+  src/model.mjs        # áp thay đổi cục bộ lên bản sao
+  src/parameters.mjs   # miền giá trị và cấu hình v2
+  src/history.mjs      # xem trước, áp dụng, hoàn tác và làm lại
+  src/clearance.mjs    # AABB thế giới, phân loại và ngoại lệ
+  src/viewport.mjs     # chọn mesh, khung và màu đánh dấu
+  src/app.mjs          # giao diện, bộ lọc và tệp JSON
   tools/browser-smoke.cjs
+  tools/studio-smoke.cjs
   tests/
-  # Dự kiến từ M2 trở đi
-  src/parameters.mjs
+  # Dự kiến cho các giai đoạn sau
   src/constraints.mjs
-  src/clearance.mjs
   src/sweep.mjs
-  src/history.mjs
   src/report.mjs
   src/ui/
 ```
-Data-first, tách model param khỏi view. Cấu trúc draft: `designVersion`, `coordinateSystem`, `units`, `parts[{id, parentId, layer, source, editableProps}]`, `joints[{id, parentId, restTransform, visualLimits}]`, `constraints[]`. Không chép kích thước từ spec vô điều kiện; đọc actual geometry rồi đối chiếu. Stable IDs semantic, world matrix nhất quán; validate missing parent/cycle/range/schema, có migration version.
+
+Cấu hình chỉnh sửa [v2](M2_M3_INTEGRATION.md) chỉ lưu phần thay đổi và nguồn tham chiếu. Cây rig được đọc lại từ viewer theo kiểm kê M1. Cấu trúc dự kiến cho dữ liệu tổng hợp gồm `designVersion`, `coordinateSystem`, `units`, `parts[{id, parentId, layer, source, editableProps}]`, `joints[{id, parentId, restTransform, visualLimits}]`, `constraints[]`. Không chép kích thước từ spec vô điều kiện; đọc actual geometry rồi đối chiếu. Stable IDs semantic, world matrix nhất quán; validate missing parent/cycle/range/schema, có migration version.
 
 Pipeline: load config -> validate -> apply/preview to rig adapter -> update hierarchy/matrixWorld -> broad phase (world AABB) -> narrow phase trong tương lai (mesh/OBB hoặc BVH có xác thực) -> issue report -> rollback/apply. AABB có false positive, không coi là xác nhận mesh chạm. Các cặp liền kề/bao lồng chủ ý cần allowlist có lý do và phạm vi. Không vô hiệu hóa warning chỉ để báo cáo xanh. Với open/close pose động, sample theo tick/pose, ghi rõ khoảng lấy mẫu; không khẳng định không va chạm giữa các mẫu. Giữ geometry clone và material theo lớp độc lập; cập nhật bounding boxes và disposal đúng cách.
 
@@ -66,16 +75,24 @@ Pipeline: load config -> validate -> apply/preview to rig adapter -> update hier
 
 ## 7. Prompt đã dùng cho M1
 "Đọc AGENTS.md, README, docs/DEVELOPMENT_GUIDE.md trên feature/mechanical-design-studio. Thực hiện M1 duy nhất: inventory geometry + hierarchy, stable semantic IDs, schema versioned và discrepancy register; test validation. Không sửa viewer nền, không tự chọn số liệu canonical khi còn mâu thuẫn, chưa làm M2. Cập nhật hướng dẫn và báo những điểm chưa xác minh."
-Sau đó giao M2, M3 ... từng phiên riêng.
+M2 và M3 đã được thực hiện cùng đợt theo yêu cầu. Phạm vi đợt này kết thúc ở M3.
 
 ## 8. Tiến độ
+
 - [x] M0: seed AABB demo + kiểm thử.
 - [x] M1 hoàn thành [kiểm kê rig](M1_INVENTORY.md), ID ổn định, schema phiên bản 1 và [sổ sai khác](M1_DISCREPANCIES.md).
-- [ ] M2: chỉnh sửa tham số.
-- [ ] M3: broad phase.
+- [x] M2 hoàn thành chỉnh sửa 7 chi tiết, xem trước, so sánh thay đổi, hoàn tác, làm lại, khôi phục và nạp/lưu JSON v2.
+- [x] M3 hoàn thành AABB thế giới ở 3 tư thế tĩnh, đánh dấu theo cặp mesh, bộ lọc và ngoại lệ có lý do.
 - [ ] M4: sweep / narrow phase.
 - [ ] M5: report và export.
 - [ ] M6: release.
+
+### Xác minh M2–M3
+
+- [x] 27/27 kiểm thử Node.js 24.24.0 đạt. Mỗi tư thế đối chiếu đủ 882 ma trận thế giới và tập cặp nhóm với phép so sánh vét cạn. Có mẫu tách, chạm, chồng lấn và dương tính giả.
+- [x] Chromium 143 ở 1440×900 và 390×844 giả lập cảm ứng đã kiểm tra Studio, demo M0 và viewer. Đã thử nạp kiểm kê M1, lưu và nạp lại v2, bộ lọc, ngoại lệ, đổi tư thế và lớp.
+- [x] Báo cáo M1 tái lập được. Viewer nền giữ nguyên SHA-256. Demo M0 giữ nguyên nội dung, chuyển sang `sandbox.html`.
+- [x] Đã ghi [phạm vi, cách tái lập và các vấn đề chưa giải quyết](M2_M3_INTEGRATION.md). M3 chỉ phân loại hộp bao tại từng tư thế.
 
 ### Xác minh M1
 
@@ -92,7 +109,7 @@ Sau đó giao M2, M3 ... từng phiên riêng.
 - `joints` là các khớp do viewer đăng ký trong `moving`. `frames` là nhóm phụ cần giữ để dựng đúng cây. Chỉ `body.root` có cha rỗng. `anchor` là neo khai báo. `restTransform` tương đối với cha, `worldRest` bằng ma trận thế giới của cha nhân ma trận cục bộ. Mỗi ma trận gồm 16 số theo thứ tự cột của Three.js.
 - ID dựa vào tên nút, chức năng, bên và vị trí đã khai báo. Ví dụ `WingJet-1_9.2` thành `wing.left.jet.s9p2`. Không dùng UUID, thứ tự phần tử con hay tọa độ khi đang chuyển động.
 - `parts` nhóm mesh theo ID cha, lớp và vai trò. Mỗi mesh có loại hình học, số đỉnh, số tam giác và ma trận cục bộ ban đầu. `editableProps` và `constraints` phải rỗng. Giới hạn thanh chỉnh góc chỉ là dữ liệu quan sát.
-- [Sổ sai khác](M1_DISCREPANCIES.md) ghi các vấn đề chưa giải quyết, phạm vi quan sát và nguồn cần duyệt. M2–M6 chưa triển khai.
+- [Sổ sai khác](M1_DISCREPANCIES.md) ghi các vấn đề chưa giải quyết, phạm vi quan sát và nguồn cần duyệt. Các quyết định về số liệu chuẩn vẫn chờ duyệt.
 
 Chạy các lệnh từ gốc repo. Ba lệnh đầu chỉ cần Node.js 20 trở lên.
 
@@ -102,4 +119,11 @@ node apps/mechanical/tools/inventory.mjs --check
 node apps/mechanical/tools/inventory.mjs --json
 ```
 
-Để kiểm thử giao diện tùy chọn, khởi động `python -m http.server 8000`, sau đó chạy `node apps/mechanical/tools/browser-smoke.cjs` trong terminal có Playwright và Chromium. Công cụ dùng ngữ cảnh trình duyệt tạm để kiểm tra mốc động tác.
+Để kiểm thử giao diện, khởi động máy chủ như trong [README](../README.md). Chạy hai lệnh sau trong môi trường có Playwright và Chromium.
+
+```bash
+node apps/mechanical/tools/browser-smoke.cjs
+node apps/mechanical/tools/studio-smoke.cjs
+```
+
+Hai công cụ dùng các ngữ cảnh trình duyệt tạm. Có thể truyền địa chỉ máy chủ làm đối số đầu tiên nếu đổi cổng.

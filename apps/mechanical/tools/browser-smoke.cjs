@@ -7,7 +7,7 @@ async function check(browser,origin='http://127.0.0.1:8000') {
     page.on('pageerror',error=>errors.push(error.message));
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text().slice(0,180));});
     try {
-      await page.goto(origin+'/apps/mechanical/');
+      await page.goto(origin+'/apps/mechanical/sandbox.html');
       const result=page.locator('#result');
       for (const [center,expected] of [['2.5,0,0','Tách rời'],['2,0,0','Chạm'],
         ['1,0,0','Ứng viên giao cắt'],['1,,0','Dữ liệu không hợp lệ']]) {

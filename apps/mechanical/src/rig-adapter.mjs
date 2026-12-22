@@ -14,6 +14,13 @@ const byId=(a,b)=>compare(a.id,b.id);
 const slug=name=>name.replace(/([a-z])([A-Z])/g,'$1-$2').toLowerCase();
 
 export function inspectRig(rig) {
+  const {inventory,layerCounts}=bindRig(rig);
+  return {inventory,layerCounts};
+}
+
+// Object references stay outside the serializable M1 inventory.
+export function bindRig(rig) {
+  const groups=new Map(),objects=new Map();
   const joints=[],frames=[],parts=new Map();
   const registered=new Set(),seen=new Set(),spares=new Set(),effects=new Set();
   const moving=new Set(rig.moving);
@@ -37,6 +44,8 @@ export function inspectRig(rig) {
     const role=links.get(mesh)??(mesh.name?slug(mesh.name):'unnamed-'+slug(geo.type));
     const id=[parent.id,layer.toLowerCase(),role].join('.');
     if (!parts.has(id)) parts.set(id,{id,parentId:parent.id,role,layer,source:'viewer',editableProps:[],meshes:[]});
+    if (!groups.has(id)) groups.set(id,[]);
+    groups.get(id).push(mesh);
     const vertices=geo.getAttribute('position').count;
     parts.get(id).meshes.push({
       geometry:geo.type,vertices,triangles:(geo.index?.count??vertices)/3,
@@ -52,6 +61,7 @@ export function inspectRig(rig) {
       return;
     }
     const name=frameName(node),id=semanticId(name);
+    objects.set(id,node);
     const restTransform=[...rig.rest.get(node)];
     const row={id,name,parentId:parent?.id??null,source:'viewer',
       anchor:[...node.userData.anchor],restTransform,
@@ -80,5 +90,5 @@ export function inspectRig(rig) {
       geometry:groups.reduce((sum,p)=>sum+p.meshes.length,0),
       effects:list.filter(n=>effects.has(n)).length,spares:list.filter(n=>spares.has(n)).length};
   });
-  return {inventory,layerCounts};
+  return {inventory,layerCounts,objects,groups};
 }
